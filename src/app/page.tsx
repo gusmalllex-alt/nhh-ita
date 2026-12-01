@@ -13,7 +13,7 @@ import UserProfileModal from '@/components/modals/UserProfileModal';
 import MoitManagementModal from '@/components/modals/MoitManagementModal';
 import { getDocuments, getMoits, deleteMoit, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getCurrentFiscalYear } from '@/lib/fiscal-year';
-import { MOIT_DESCRIPTIONS } from '@/lib/moit-data';
+import { getMoitDescription } from '@/lib/moit-data';
 import { useAuth } from '@/components/providers/AuthProvider';
 
 // Use the Document type from Google Apps Script
@@ -313,6 +313,7 @@ export default function Home() {
                 onDeleteMoit={handleDeleteMoit}
                 searchQuery={searchQuery}
                 viewMode={moitViewMode}
+                selectedYear={selectedYear}
               />
             </div>
           ) : (
@@ -331,9 +332,9 @@ export default function Home() {
                     <h2 className="text-xl font-bold tracking-wide font-prompt flex items-center gap-2" style={{ color: 'var(--text)' }}>
                       {selectedMoit}
                     </h2>
-                    {MOIT_DESCRIPTIONS[selectedMoit] && (
+                    {getMoitDescription(selectedMoit, selectedYear) && (
                       <span className="text-xs md:text-sm font-normal opacity-75 border-l pl-3 dark:border-white/20 line-clamp-1" style={{ color: 'var(--text-secondary)' }}>
-                        {MOIT_DESCRIPTIONS[selectedMoit]}
+                        {getMoitDescription(selectedMoit, selectedYear)}
                       </span>
                     )}
                     <span

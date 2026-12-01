@@ -493,10 +493,10 @@ function getProviderConfig_(env) {
       env: "uat",
       healthIdUrl: "https://uat-moph.id.th",
       providerUrl: "https://uat-provider.id.th",
-      healthClientId: props.getProperty("HEALTH_ID_UAT_CLIENT_ID") || "019eca47-a5e4-7bf3-bc6d-45fed747be13",
-      healthSecretKey: props.getProperty("HEALTH_ID_UAT_SECRET_KEY") || "",
-      providerClientId: props.getProperty("PROVIDER_UAT_CLIENT_ID") || "3018aa53-7f2e-4dad-bc85-947355d58123",
-      providerSecretKey: props.getProperty("PROVIDER_UAT_SECRET_KEY") || "",
+      healthClientId: (props.getProperty("HEALTH_ID_UAT_CLIENT_ID") || "019eca47-a5e4-7bf3-bc6d-45fed747be13").trim(),
+      healthSecretKey: (props.getProperty("HEALTH_ID_UAT_SECRET_KEY") || "").trim(),
+      providerClientId: (props.getProperty("PROVIDER_UAT_CLIENT_ID") || "3018aa53-7f2e-4dad-bc85-947355d58123").trim(),
+      providerSecretKey: (props.getProperty("PROVIDER_UAT_SECRET_KEY") || "").trim(),
     };
   }
 
@@ -504,10 +504,10 @@ function getProviderConfig_(env) {
     env: "prd",
     healthIdUrl: "https://moph.id.th",
     providerUrl: "https://provider.id.th",
-    healthClientId: props.getProperty("HEALTH_ID_PRD_CLIENT_ID") || "019eca47-ca58-7deb-9feb-bd1f06956605",
-    healthSecretKey: props.getProperty("HEALTH_ID_PRD_SECRET_KEY") || "",
-    providerClientId: props.getProperty("PROVIDER_PRD_CLIENT_ID") || "95e5b7ca-0ff9-4989-bb74-81812eda4d4f",
-    providerSecretKey: props.getProperty("PROVIDER_PRD_SECRET_KEY") || "",
+    healthClientId: (props.getProperty("HEALTH_ID_PRD_CLIENT_ID") || "019eca47-ca58-7deb-9feb-bd1f06956605").trim(),
+    healthSecretKey: (props.getProperty("HEALTH_ID_PRD_SECRET_KEY") || "").trim(),
+    providerClientId: (props.getProperty("PROVIDER_PRD_CLIENT_ID") || "95e5b7ca-0ff9-4989-bb74-81812eda4d4f").trim(),
+    providerSecretKey: (props.getProperty("PROVIDER_PRD_SECRET_KEY") || "").trim(),
   };
 }
 
@@ -530,27 +530,31 @@ function providerIdLogin(data) {
     }
 
     // Step 1: Exchange authorization code for Health ID access_token
+    const formBody = [
+      "grant_type=" + encodeURIComponent("authorization_code"),
+      "code=" + encodeURIComponent(code),
+      "redirect_uri=" + encodeURIComponent(redirectUri),
+      "client_id=" + encodeURIComponent(cfg.healthClientId),
+      "client_secret=" + encodeURIComponent(cfg.healthSecretKey),
+    ].join("&");
+
     const healthTokenRes = UrlFetchApp.fetch(cfg.healthIdUrl + "/api/v1/token", {
       method: "post",
       contentType: "application/x-www-form-urlencoded",
-      payload: {
-        grant_type: "authorization_code",
-        code: code,
-        redirect_uri: redirectUri,
-        client_id: cfg.healthClientId,
-        client_secret: cfg.healthSecretKey,
-      },
+      payload: formBody,
       muteHttpExceptions: true,
     });
 
     const healthStatus = healthTokenRes.getResponseCode();
-    const healthJson = JSON.parse(healthTokenRes.getContentText() || "{}");
+    const healthRaw = healthTokenRes.getContentText() || "{}";
+    const healthJson = JSON.parse(healthRaw);
     const healthAccessToken = (healthJson.data && healthJson.data.access_token) || healthJson.access_token;
 
     if (healthStatus !== 200 || !healthAccessToken) {
+      const detail = healthJson.message_th || healthJson.error_description || healthJson.message || ("HTTP " + healthStatus);
       return {
         status: "error",
-        message: "ยืนยันตัวตนกับ Health ID ไม่สำเร็จ: " + (healthJson.message || "HTTP " + healthStatus),
+        message: "ยืนยันตัวตนกับ Health ID ไม่สำเร็จ (" + cfg.env.toUpperCase() + "): " + detail + " [redirect_uri: " + redirectUri + "]",
       };
     }
 

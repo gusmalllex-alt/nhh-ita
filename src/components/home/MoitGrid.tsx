@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { MOIT_DESCRIPTIONS } from '@/lib/moit-data';
+import { getMoitDescription } from '@/lib/moit-data';
 import {
   FolderKanban,
   FileCheck2,
@@ -27,6 +27,7 @@ interface MoitGridProps {
   onDeleteMoit?: (moitId: string) => void;
   searchQuery?: string;
   viewMode?: 'card' | 'table';
+  selectedYear?: string;
 }
 
 const DEFAULT_MOITS = Array.from({ length: 22 }, (_, i) => ({
@@ -45,13 +46,14 @@ export default function MoitGrid({
   onDeleteMoit,
   searchQuery = '',
   viewMode = 'card',
+  selectedYear,
 }: MoitGridProps) {
   const filteredList = moitList.filter((moit) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
     const nameMatch = moit.name.toLowerCase().includes(q);
     const idMatch = moit.id.toLowerCase().includes(q);
-    const desc = (MOIT_DESCRIPTIONS[moit.id] || '').toLowerCase();
+    const desc = getMoitDescription(moit.id, selectedYear).toLowerCase();
     const descMatch = desc.includes(q);
     return nameMatch || idMatch || descMatch;
   });
@@ -150,7 +152,7 @@ export default function MoitGrid({
                         className="text-xs sm:text-sm font-semibold font-prompt group-hover:text-[var(--brand)] transition-colors"
                         style={{ color: 'var(--text)' }}
                       >
-                        {MOIT_DESCRIPTIONS[moit.id] || moit.name}
+                        {getMoitDescription(moit.id, selectedYear) || moit.name}
                       </p>
                     </td>
                     <td className="px-4 py-3.5 text-center align-middle">
@@ -349,7 +351,7 @@ export default function MoitGrid({
                   className="font-bold text-sm sm:text-base font-prompt line-clamp-2 leading-snug group-hover:text-[var(--brand)] transition-colors"
                   style={{ color: 'var(--text)' }}
                 >
-                  {MOIT_DESCRIPTIONS[moit.id] || moit.name}
+                  {getMoitDescription(moit.id, selectedYear) || moit.name}
                 </h3>
               </div>
             </div>

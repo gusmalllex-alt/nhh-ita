@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { loginWithProviderId, type User as GASUser } from '@/lib/google-apps-script';
 import { consumeOAuthCallbackParams } from '@/lib/provider-id';
 import { sanitizeStoredUser } from '@/lib/security';
@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showUserModal, setShowUserModal] = useState(false);
+  const oauthHandledRef = useRef(false);
 
   const loadStoredUser = useCallback(() => {
     try {
@@ -86,6 +87,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (code) {
+        if (oauthHandledRef.current) return;
+        oauthHandledRef.current = true;
+
         // Strip OAuth params immediately from browser URL
         url.searchParams.delete('code');
         url.searchParams.delete('state');

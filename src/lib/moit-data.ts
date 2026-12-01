@@ -22,3 +22,22 @@ export const MOIT_DESCRIPTIONS: Record<string, string> = {
   'MOIT 21': 'หน่วยงานมีการเผยแพร่เจตจำนงสุจริต และนโยบายที่เคารพสิทธิมนุษยชนและศักดิ์ศรีของผู้ปฏิบัติงาน',
   'MOIT 22': 'หน่วยงานมีแนวปฏิบัติที่เคารพสิทธิมนุษยชนและศักดิ์ศรีของผู้ปฏิบัติงาน และรายงานการป้องกันแก้ไขปัญหาการล่วงละเมิดทางเพศ',
 };
+
+/**
+ * Returns the MOIT description with Buddhist Era years adjusted dynamically
+ * for the selected fiscal year (base authoring year = 2569).
+ */
+export function getMoitDescription(moitId: string, fiscalYear?: string | number): string {
+  const base = MOIT_DESCRIPTIONS[moitId];
+  if (!base) return '';
+
+  const yearNum = Number(fiscalYear);
+  if (!Number.isFinite(yearNum) || yearNum < 2500) {
+    return base;
+  }
+
+  if (moitId === 'MOIT 3') {
+    return base.replace('พ.ศ. 2568', `พ.ศ. ${yearNum - 1}`);
+  }
+  return base.replace('พ.ศ. 2569', `พ.ศ. ${yearNum}`);
+}
