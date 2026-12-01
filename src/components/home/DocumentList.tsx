@@ -15,8 +15,8 @@ import {
   Calendar,
   FolderOpen,
   ArrowUpRight,
-  Sparkles,
-  Layers
+  LayoutGrid,
+  Table2
 } from 'lucide-react';
 import { deleteDocument, type Document as GASDocument } from '@/lib/google-apps-script';
 import { sanitizeExternalUrl } from '@/lib/security';
@@ -107,6 +107,21 @@ export default function DocumentList({
 }: DocumentListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedQuarterFilter, setSelectedQuarterFilter] = useState<'All' | '6 เดือน' | '12 เดือน'>('All');
+  const [viewMode, setViewMode] = useState<'table' | 'card'>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('ita_doc_view_mode');
+      if (saved === 'table' || saved === 'card') return saved;
+      return window.innerWidth < 768 ? 'card' : 'table';
+    }
+    return 'table';
+  });
+
+  const handleViewModeChange = (mode: 'table' | 'card') => {
+    setViewMode(mode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ita_doc_view_mode', mode);
+    }
+  };
 
   // Filter & natural sort
   const filteredDocuments = useMemo(() => {
@@ -225,34 +240,71 @@ export default function DocumentList({
           )}
         </div>
 
-        {/* Round Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide shrink-0">
-          {(['All', '6 เดือน', '12 เดือน'] as const).map((tab) => {
-            const isActive = selectedQuarterFilter === tab;
-            const label = tab === 'All' ? 'ทั้งหมด' : `รอบ ${tab}`;
-            return (
-              <button
-                key={tab}
-                onClick={() => setSelectedQuarterFilter(tab)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold font-prompt transition-all whitespace-nowrap active:scale-95"
-                style={
-                  isActive
-                    ? {
-                        background: 'var(--brand)',
-                        color: '#fff',
-                        boxShadow: '0 2px 8px rgba(5,150,105,0.25)',
-                      }
-                    : {
-                        background: 'var(--bg-card)',
-                        color: 'var(--text-secondary)',
-                        border: '1px solid var(--border)',
-                      }
-                }
-              >
-                {label}
-              </button>
-            );
-          })}
+        {/* Round Filter Tabs & View Switcher */}
+        <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-hide shrink-0">
+          <div className="flex items-center gap-1.5">
+            {(['All', '6 เดือน', '12 เดือน'] as const).map((tab) => {
+              const isActive = selectedQuarterFilter === tab;
+              const label = tab === 'All' ? 'ทั้งหมด' : `รอบ ${tab}`;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => setSelectedQuarterFilter(tab)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold font-prompt transition-all whitespace-nowrap active:scale-95 cursor-pointer"
+                  style={
+                    isActive
+                      ? {
+                          background: 'var(--brand)',
+                          color: '#fff',
+                          boxShadow: '0 2px 8px rgba(5,150,105,0.25)',
+                        }
+                      : {
+                          background: 'var(--bg-card)',
+                          color: 'var(--text-secondary)',
+                          border: '1px solid var(--border)',
+                        }
+                  }
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* View Mode Toggle: Table / Card */}
+          <div
+            className="flex items-center p-1 rounded-xl gap-1 shrink-0"
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          >
+            <button
+              type="button"
+              onClick={() => handleViewModeChange('table')}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold font-prompt transition-all cursor-pointer"
+              style={
+                viewMode === 'table'
+                  ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
+                  : { color: 'var(--text-muted)' }
+              }
+              title="มุมมองตาราง"
+            >
+              <Table2 size={14} />
+              <span>ตาราง</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleViewModeChange('card')}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold font-prompt transition-all cursor-pointer"
+              style={
+                viewMode === 'card'
+                  ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
+                  : { color: 'var(--text-muted)' }
+              }
+              title="มุมมองการ์ด"
+            >
+              <LayoutGrid size={14} />
+              <span>การ์ด</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -291,9 +343,10 @@ export default function DocumentList({
         </div>
       ) : (
         <>
-          {/* ── Desktop & Tablet Table View ── */}
+          {/* ── Table View ── */}
+          {viewMode === 'table' ? (
           <div
-            className="hidden md:block rounded-3xl overflow-hidden shadow-xs transition-all"
+            className="rounded-3xl overflow-hidden shadow-xs transition-all"
             style={{
               background: 'var(--bg-surface)',
               border: '1px solid var(--border)',
@@ -561,9 +614,9 @@ export default function DocumentList({
               </table>
             </div>
           </div>
-
-          {/* ── Mobile Responsive Card View (Phones) ── */}
-          <div className="block md:hidden space-y-3">
+          ) : (
+          /* ── Card View (All Screens) ── */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {pageDocuments.map((doc, idx) => {
               const fileMeta = getFileTypeMeta(doc.fileName, doc.url);
               const FileIcon = fileMeta.Icon;
@@ -702,6 +755,7 @@ export default function DocumentList({
               );
             })}
           </div>
+          )}
 
           {/* ── Sleek Pagination Bar ── */}
           <div

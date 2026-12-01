@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
   Trash2,
   Plus,
-  Inbox
+  Inbox,
 } from 'lucide-react';
 
 interface Moit {
@@ -26,6 +26,7 @@ interface MoitGridProps {
   onAddMoitClick?: () => void;
   onDeleteMoit?: (moitId: string) => void;
   searchQuery?: string;
+  viewMode?: 'card' | 'table';
 }
 
 const DEFAULT_MOITS = Array.from({ length: 22 }, (_, i) => ({
@@ -43,9 +44,9 @@ export default function MoitGrid({
   onAddMoitClick,
   onDeleteMoit,
   searchQuery = '',
+  viewMode = 'card',
 }: MoitGridProps) {
-  // Filter by search query if provided
-  const filteredList = moitList.filter(moit => {
+  const filteredList = moitList.filter((moit) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
     const nameMatch = moit.name.toLowerCase().includes(q);
@@ -57,14 +58,173 @@ export default function MoitGrid({
 
   if (filteredList.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center rounded-3xl p-8 border border-dashed" style={{ borderColor: 'var(--border-mid)', background: 'var(--bg-card)' }}>
+      <div
+        className="flex flex-col items-center justify-center py-16 text-center rounded-3xl p-8 border border-dashed"
+        style={{ borderColor: 'var(--border-mid)', background: 'var(--bg-card)' }}
+      >
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 text-slate-400 bg-slate-200/50 dark:bg-slate-800">
           <Inbox size={32} />
         </div>
-        <h3 className="font-bold text-base mb-1" style={{ color: 'var(--text)' }}>ไม่พบหมวดหมู่ MOIT ที่ตรงกับการค้นหา</h3>
+        <h3 className="font-bold text-base mb-1" style={{ color: 'var(--text)' }}>
+          ไม่พบหมวดหมู่ MOIT ที่ตรงกับการค้นหา
+        </h3>
         <p className="text-xs text-slate-400 max-w-sm">
           ลองค้นหาด้วยคำอื่น เช่น &ldquo;จัดซื้อจัดจ้าง&rdquo;, &ldquo;บุคลากร&rdquo;, หรือ &ldquo;MOIT 1&rdquo;
         </p>
+      </div>
+    );
+  }
+
+  if (viewMode === 'table') {
+    return (
+      <div
+        className="rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs border animate-in fade-in duration-300"
+        style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)' }}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-mid)' }}>
+                <th
+                  className="px-4 py-3.5 text-xs font-bold uppercase tracking-wider font-prompt w-28 sm:w-36"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  รหัสตัวชี้วัด
+                </th>
+                <th
+                  className="px-4 py-3.5 text-xs font-bold uppercase tracking-wider font-prompt"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  รายละเอียดตัวชี้วัด
+                </th>
+                <th
+                  className="px-4 py-3.5 text-center text-xs font-bold uppercase tracking-wider font-prompt w-36"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  สถานะเอกสาร
+                </th>
+                <th
+                  className="px-4 py-3.5 text-right text-xs font-bold uppercase tracking-wider font-prompt w-28"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  ดำเนินการ
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredList.map((moit, idx) => {
+                const count = docCounts[moit.id] || 0;
+                const hasDocs = count > 0;
+
+                return (
+                  <tr
+                    key={moit.id}
+                    onClick={() => onSelect(moit.id)}
+                    className="group cursor-pointer transition-colors hover:bg-[var(--bg-card)]"
+                    style={{
+                      borderBottom: idx === filteredList.length - 1 ? 'none' : '1px solid var(--border)',
+                    }}
+                  >
+                    <td className="px-4 py-3.5 align-middle">
+                      <span
+                        className="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-extrabold font-prompt uppercase tracking-wider"
+                        style={
+                          hasDocs
+                            ? {
+                                background: 'var(--brand-light)',
+                                color: 'var(--brand)',
+                                border: '1px solid var(--brand-border)',
+                              }
+                            : {
+                                background: 'var(--bg-card)',
+                                color: 'var(--text-muted)',
+                                border: '1px solid var(--border)',
+                              }
+                        }
+                      >
+                        {moit.name}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 align-middle">
+                      <p
+                        className="text-xs sm:text-sm font-semibold font-prompt group-hover:text-[var(--brand)] transition-colors"
+                        style={{ color: 'var(--text)' }}
+                      >
+                        {MOIT_DESCRIPTIONS[moit.id] || moit.name}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3.5 text-center align-middle">
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-prompt"
+                        style={
+                          hasDocs
+                            ? {
+                                background: 'var(--brand-light)',
+                                color: 'var(--brand)',
+                                border: '1px solid var(--brand-border)',
+                              }
+                            : {
+                                background: 'var(--bg-card)',
+                                color: 'var(--text-muted)',
+                                border: '1px solid var(--border)',
+                              }
+                        }
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ background: hasDocs ? 'var(--brand)' : 'var(--text-muted)' }}
+                        />
+                        {count > 0 ? `${count} รายการ` : 'ยังไม่มีเอกสาร'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right align-middle">
+                      <div className="inline-flex items-center gap-1.5">
+                        {canDelete && onDeleteMoit && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (confirm(`ยืนยันการลบ ${moit.name}?`)) {
+                                onDeleteMoit(moit.id);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg opacity-60 hover:opacity-100 hover:bg-rose-500/10 text-rose-500 transition-all"
+                            title={`ลบ ${moit.name}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                        <span
+                          className="inline-flex items-center gap-1 text-xs font-bold font-prompt"
+                          style={{ color: 'var(--brand)' }}
+                        >
+                          เปิดดู <ArrowUpRight size={14} />
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {canManage && onAddMoitClick && (
+          <div
+            className="p-3 border-t flex justify-end"
+            style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
+          >
+            <button
+              onClick={onAddMoitClick}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold font-prompt transition-all cursor-pointer"
+              style={{
+                background: 'var(--brand-light)',
+                color: 'var(--brand)',
+                border: '1px solid var(--brand-border)',
+              }}
+            >
+              <Plus size={15} /> เพิ่มหมวดหมู่ MOIT
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -115,7 +275,7 @@ export default function MoitGrid({
             )}
 
             {/* Top Bar inside card: MOIT Index Badge & Actions */}
-            <div className="w-full flex items-center justify-between mb-4 relative z-10">
+            <div className="w-full flex items-center justify-between mb-3.5 sm:mb-4 relative z-10">
               <span
                 className="px-3 py-1 rounded-xl text-xs font-extrabold font-prompt tracking-wider uppercase"
                 style={
@@ -136,7 +296,6 @@ export default function MoitGrid({
               </span>
 
               <div className="flex items-center gap-1.5">
-                {/* Delete button (Admin) */}
                 {canDelete && onDeleteMoit && (
                   <button
                     onClick={(e) => {
@@ -182,11 +341,7 @@ export default function MoitGrid({
                       }
                 }
               >
-                {hasDocs ? (
-                  <FileCheck2 size={24} strokeWidth={2} />
-                ) : (
-                  <FolderKanban size={24} strokeWidth={1.8} />
-                )}
+                {hasDocs ? <FileCheck2 size={22} strokeWidth={2} /> : <FolderKanban size={22} strokeWidth={1.8} />}
               </div>
 
               <div>
@@ -200,7 +355,10 @@ export default function MoitGrid({
             </div>
 
             {/* Bottom Status Pill */}
-            <div className="w-full pt-3 border-t relative z-10 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+            <div
+              className="w-full pt-3 border-t relative z-10 flex items-center justify-between"
+              style={{ borderColor: 'var(--border)' }}
+            >
               <span
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-prompt transition-all"
                 style={

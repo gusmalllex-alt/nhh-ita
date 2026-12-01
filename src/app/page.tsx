@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Code } from 'lucide-react';
+import { Code, LayoutGrid, Table2 } from 'lucide-react';
 import HeroBanner from '@/components/home/HeroBanner';
 import FilterSection from '@/components/home/FilterSection';
 import MoitGrid from '@/components/home/MoitGrid';
@@ -46,6 +46,19 @@ export default function Home() {
   const [selectedMoit, setSelectedMoit] = useState<string | null>(null);
   const [selectedRoundTab, setSelectedRoundTab] = useState("All");
   const [searchQuery, setSearchQuery] = useState('');
+  const [moitViewMode, setMoitViewMode] = useState<'card' | 'table'>('card');
+
+  useEffect(() => {
+    const saved = localStorage.getItem('ita_moit_view_mode');
+    if (saved === 'card' || saved === 'table') {
+      setMoitViewMode(saved);
+    }
+  }, []);
+
+  const handleMoitViewModeChange = (mode: 'card' | 'table') => {
+    setMoitViewMode(mode);
+    localStorage.setItem('ita_moit_view_mode', mode);
+  };
 
   const fetchData = async (forceRefresh = false) => {
     console.log('fetchData called');
@@ -256,9 +269,39 @@ export default function Home() {
                     <span className="ml-1.5 font-bold" style={{ color: 'var(--brand)' }}>MOIT 1–{totalMoitsCount}</span>
                   </h2>
                 </div>
-                <span className="text-xs text-slate-400 font-prompt hidden sm:inline">
-                  คลิกที่การ์ดเพื่อดูเอกสารหลักฐานของแต่ละหมวด
-                </span>
+                <div className="flex items-center gap-2">
+                  <div
+                    className="flex items-center p-1 rounded-xl gap-1"
+                    style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleMoitViewModeChange('card')}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold font-prompt transition-all cursor-pointer"
+                      style={
+                        moitViewMode === 'card'
+                          ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
+                          : { color: 'var(--text-muted)' }
+                      }
+                    >
+                      <LayoutGrid size={14} />
+                      <span>การ์ด</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoitViewModeChange('table')}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold font-prompt transition-all cursor-pointer"
+                      style={
+                        moitViewMode === 'table'
+                          ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
+                          : { color: 'var(--text-muted)' }
+                      }
+                    >
+                      <Table2 size={14} />
+                      <span>ตาราง</span>
+                    </button>
+                  </div>
+                </div>
               </div>
               <MoitGrid
                 moitList={moitList.length > 0 ? moitList : undefined}
@@ -269,6 +312,7 @@ export default function Home() {
                 onAddMoitClick={handleAddMoit}
                 onDeleteMoit={handleDeleteMoit}
                 searchQuery={searchQuery}
+                viewMode={moitViewMode}
               />
             </div>
           ) : (
