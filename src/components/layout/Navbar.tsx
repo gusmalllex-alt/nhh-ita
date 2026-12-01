@@ -94,16 +94,16 @@ export default function Navbar() {
                 <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-400 text-[#064e3b] font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
                   {(user.name || user.username || 'U').charAt(0).toUpperCase()}
                 </div>
-                <div className="hidden sm:flex flex-col items-start leading-none text-left">
-                  <span className="text-xs font-semibold max-w-[100px] truncate font-prompt">
-                    {user.username}
+                <div className="hidden sm:flex flex-col items-start leading-tight text-left">
+                  <span className="text-xs font-semibold max-w-[160px] md:max-w-[200px] truncate font-prompt">
+                    {user.name || user.username}
                   </span>
-                  <span className="text-[9px] text-emerald-200/90 font-medium uppercase tracking-wider mt-0.5">
-                    {roleLabel}
+                  <span className="text-[10px] text-emerald-200/90 font-normal max-w-[160px] md:max-w-[200px] truncate font-prompt mt-0.5">
+                    {user.position ? `${user.position} • ${roleLabel}` : roleLabel}
                   </span>
                 </div>
-                <span className="sm:hidden text-xs font-semibold max-w-[72px] truncate font-prompt">
-                  {user.username}
+                <span className="sm:hidden text-xs font-semibold max-w-[96px] truncate font-prompt">
+                  {user.name || user.username}
                 </span>
                 <ChevronDown
                   size={13}
@@ -125,11 +125,16 @@ export default function Navbar() {
                     <p className="text-[11px] font-prompt" style={{ color: 'var(--text-muted)' }}>
                       เข้าสู่ระบบในชื่อ
                     </p>
-                    <p className="text-xs font-bold truncate font-prompt mt-0.5" style={{ color: 'var(--text)' }}>
+                    <p className="text-xs sm:text-sm font-bold truncate font-prompt mt-0.5" style={{ color: 'var(--text)' }}>
                       {user.name || user.username}
                     </p>
+                    {user.position && (
+                      <p className="text-[11px] truncate font-prompt mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                        {user.position}
+                      </p>
+                    )}
                     <span
-                      className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                      className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
                       style={{
                         background: 'var(--brand-light)',
                         color: 'var(--brand)',
