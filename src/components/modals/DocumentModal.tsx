@@ -4,6 +4,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { X, Upload, FileText, Trash2, CheckCircle, AlertCircle, FolderOpen, CloudUpload, Pencil } from 'lucide-react';
 import { uploadDocument, editDocument, type UploadData, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getFiscalYearOptions, getCurrentFiscalYear } from '@/lib/fiscal-year';
+import { validateUploadFile, sanitizeTextInput } from '@/lib/security';
 
 interface DocumentModalProps {
   isOpen: boolean;
@@ -86,12 +87,13 @@ export default function DocumentModal({
 
   const handleFile = (file: File) => {
     setError(null);
-    if (file.size > 35 * 1024 * 1024) {
-      setError('ไฟล์มีขนาดใหญ่เกินไป (สูงสุด 35 MB)');
+    const check = validateUploadFile(file);
+    if (!check.valid) {
+      setError(check.error || 'ไฟล์ไม่ถูกต้อง');
       return;
     }
     setFilePreview({ file });
-    if (!title) setTitle(file.name.replace(/\.[^.]+$/, ''));
+    if (!title) setTitle(sanitizeTextInput(file.name.replace(/\.[^.]+$/, ''), 200));
   };
 
   const fileToBase64 = (file: File): Promise<string> =>

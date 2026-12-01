@@ -19,6 +19,7 @@ import {
   Layers
 } from 'lucide-react';
 import { deleteDocument, type Document as GASDocument } from '@/lib/google-apps-script';
+import { sanitizeExternalUrl } from '@/lib/security';
 
 interface DocumentListProps {
   documents: GASDocument[];
@@ -354,6 +355,7 @@ export default function DocumentList({
                     const fileMeta = getFileTypeMeta(doc.fileName, doc.url);
                     const FileIcon = fileMeta.Icon;
                     const isRound6 = doc.quarter?.includes('6');
+                    const safeUrl = sanitizeExternalUrl(doc.url);
 
                     return (
                       <tr
@@ -473,33 +475,39 @@ export default function DocumentList({
 
                         {/* 4. ลิงก์เอกสาร */}
                         <td className="px-4 py-4 text-center align-middle">
-                          <a
-                            href={doc.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-prompt transition-all duration-200 active:scale-95 shadow-2xs group/btn"
-                            style={{
-                              background: 'var(--brand-light)',
-                              color: 'var(--brand)',
-                              border: '1px solid var(--brand-border)',
-                            }}
-                            onMouseEnter={(e) => {
-                              const el = e.currentTarget as HTMLElement;
-                              el.style.background = 'var(--brand)';
-                              el.style.color = '#ffffff';
-                            }}
-                            onMouseLeave={(e) => {
-                              const el = e.currentTarget as HTMLElement;
-                              el.style.background = 'var(--brand-light)';
-                              el.style.color = 'var(--brand)';
-                            }}
-                          >
-                            <span>เปิดอ่าน</span>
-                            <ArrowUpRight
-                              size={13}
-                              className="transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
-                            />
-                          </a>
+                          {safeUrl ? (
+                            <a
+                              href={safeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold font-prompt transition-all duration-200 active:scale-95 shadow-2xs group/btn"
+                              style={{
+                                background: 'var(--brand-light)',
+                                color: 'var(--brand)',
+                                border: '1px solid var(--brand-border)',
+                              }}
+                              onMouseEnter={(e) => {
+                                const el = e.currentTarget as HTMLElement;
+                                el.style.background = 'var(--brand)';
+                                el.style.color = '#ffffff';
+                              }}
+                              onMouseLeave={(e) => {
+                                const el = e.currentTarget as HTMLElement;
+                                el.style.background = 'var(--brand-light)';
+                                el.style.color = 'var(--brand)';
+                              }}
+                            >
+                              <span>เปิดอ่าน</span>
+                              <ArrowUpRight
+                                size={13}
+                                className="transition-transform group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
+                              />
+                            </a>
+                          ) : (
+                            <span className="text-xs font-prompt opacity-60" style={{ color: 'var(--text-muted)' }}>
+                              ลิงก์ไม่ถูกต้อง
+                            </span>
+                          )}
                         </td>
 
                         {/* 5. ผู้อัปโหลด (Admin) */}
@@ -560,6 +568,7 @@ export default function DocumentList({
               const fileMeta = getFileTypeMeta(doc.fileName, doc.url);
               const FileIcon = fileMeta.Icon;
               const isRound6 = doc.quarter?.includes('6');
+              const safeUrl = sanitizeExternalUrl(doc.url);
 
               return (
                 <div
@@ -635,21 +644,30 @@ export default function DocumentList({
 
                   {/* Card Footer: Action button & Admin controls */}
                   <div className="flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
-                    <a
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold font-prompt shadow-xs transition-all active:scale-95"
-                      style={{
-                        background: 'var(--brand-light)',
-                        color: 'var(--brand)',
-                        border: '1px solid var(--brand-border)',
-                      }}
-                    >
-                      <FileIcon size={14} />
-                      <span>เปิดอ่านเอกสาร</span>
-                      <ArrowUpRight size={13} />
-                    </a>
+                    {safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 inline-flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold font-prompt shadow-xs transition-all active:scale-95"
+                        style={{
+                          background: 'var(--brand-light)',
+                          color: 'var(--brand)',
+                          border: '1px solid var(--brand-border)',
+                        }}
+                      >
+                        <FileIcon size={14} />
+                        <span>เปิดอ่านเอกสาร</span>
+                        <ArrowUpRight size={13} />
+                      </a>
+                    ) : (
+                      <span
+                        className="flex-1 inline-flex items-center justify-center py-2 rounded-xl text-xs font-prompt opacity-60"
+                        style={{ background: 'var(--bg-card)', color: 'var(--text-muted)' }}
+                      >
+                        ลิงก์ไม่ถูกต้อง
+                      </span>
+                    )}
 
                     {isAdmin && (
                       <div className="flex items-center gap-1">

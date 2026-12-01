@@ -72,7 +72,7 @@ async function callScriptWithCORS(functionName: string, data: unknown = {}) {
 // --- In-memory Caching ---
 let cachedDocuments: Document[] | null = null;
 let cachedDocumentsTime = 0;
-let cachedMoits: any = null;
+let cachedMoits: { id: string; name: string; createdAt: string }[] | null = null;
 let cachedMoitsTime = 0;
 const CACHE_TTL = 60000; // 60 seconds
 

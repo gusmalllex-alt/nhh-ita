@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, Eye, EyeOff, LogIn, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
 import { authenticateUser, registerUser, type UserData } from '@/lib/google-apps-script';
+import { sanitizeStoredUser } from '@/lib/security';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -53,7 +54,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
       if (mode === 'login') {
         const result = await authenticateUser(identifier, password);
         if (result.success && result.user) {
-          localStorage.setItem('ita_user', JSON.stringify(result.user));
+          const safeUser = sanitizeStoredUser(result.user as unknown as Record<string, unknown>);
+          localStorage.setItem('ita_user', JSON.stringify(safeUser));
           setSuccessMsg('เข้าสู่ระบบสำเร็จ');
           setTimeout(() => onAuthSuccess(), 1000);
         } else {

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Code, Sparkles, ShieldCheck } from 'lucide-react';
+import { Code } from 'lucide-react';
 import HeroBanner from '@/components/home/HeroBanner';
 import FilterSection from '@/components/home/FilterSection';
 import MoitGrid from '@/components/home/MoitGrid';
@@ -14,13 +14,15 @@ import MoitManagementModal from '@/components/modals/MoitManagementModal';
 import { getDocuments, getMoits, deleteMoit, type Document as GASDocument, type User as GASUser } from '@/lib/google-apps-script';
 import { getCurrentFiscalYear } from '@/lib/fiscal-year';
 import { MOIT_DESCRIPTIONS } from '@/lib/moit-data';
+import { sanitizeStoredUser } from '@/lib/security';
 
 // Use the Document type from Google Apps Script
 type Document = GASDocument;
+type SafeUser = Omit<GASUser, 'password'>;
 
 export default function Home() {
   // --- Auth State ---
-  const [user, setUser] = useState<GASUser | null>(null);
+  const [user, setUser] = useState<SafeUser | null>(null);
   const [userRole, setUserRole] = useState<string>('viewer');
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -46,15 +48,22 @@ export default function Home() {
 
   // --- Listen to Auth Session ---
   useEffect(() => {
-    // Check for stored user in localStorage
+    // Check for stored user in localStorage (strip password if present from older sessions)
     const storedUser = localStorage.getItem('ita_user');
     if (storedUser) {
       try {
-        const parsedUser = JSON.parse(storedUser);
-        setUser(parsedUser);
-        setUserRole(parsedUser.role || 'staff');
+        const parsedUser = JSON.parse(storedUser) as Record<string, unknown>;
+        const safeUser = sanitizeStoredUser(parsedUser) as SafeUser | null;
+        if (safeUser) {
+          if ('password' in parsedUser) {
+            localStorage.setItem('ita_user', JSON.stringify(safeUser));
+          }
+          setUser(safeUser);
+          setUserRole(safeUser.role || 'staff');
+        }
       } catch (e) {
         console.error('Error parsing stored user:', e);
+        localStorage.removeItem('ita_user');
       }
     }
     setAuthLoading(false);
@@ -65,9 +74,12 @@ export default function Home() {
     const storedUser = localStorage.getItem('ita_user');
     if (storedUser) {
       try {
-        const parsedUser = JSON.parse(storedUser);
-        setUser(parsedUser);
-        setUserRole(parsedUser.role || 'staff');
+        const parsedUser = JSON.parse(storedUser) as Record<string, unknown>;
+        const safeUser = sanitizeStoredUser(parsedUser) as SafeUser | null;
+        if (safeUser) {
+          setUser(safeUser);
+          setUserRole(safeUser.role || 'staff');
+        }
       } catch (e) {
         console.error('Error parsing stored user:', e);
       }

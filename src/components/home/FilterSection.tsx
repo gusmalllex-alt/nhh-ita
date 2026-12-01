@@ -24,7 +24,7 @@ interface FilterSectionProps {
   setSelectedRoundTab: (r: string) => void;
   isAdmin?: boolean;
   isStaff?: boolean;
-  user?: GASUser | null;
+  user?: Omit<GASUser, 'password'> | null;
   authLoading?: boolean;
   onLoginClick?: () => void;
   onLogoutClick?: () => void;
