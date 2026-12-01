@@ -1,9 +1,27 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Mail, Lock, Eye, EyeOff, LogIn, UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
-import { authenticateUser, registerUser, type UserData } from '@/lib/google-apps-script';
+import {
+  X,
+  Lock,
+  Eye,
+  EyeOff,
+  LogIn,
+  AlertCircle,
+  CheckCircle,
+  ShieldCheck,
+  Building2,
+  ArrowRight,
+  KeyRound,
+} from 'lucide-react';
+import { authenticateUser } from '@/lib/google-apps-script';
+import {
+  getDefaultProviderEnv,
+  startProviderIdLogin,
+  type ProviderEnv,
+} from '@/lib/provider-id';
 import { sanitizeStoredUser } from '@/lib/security';
+import { useAuth } from '@/components/providers/AuthProvider';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -11,15 +29,13 @@ interface AuthModalProps {
   onAuthSuccess: () => void;
 }
 
-type AuthMode = 'login' | 'register';
-
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
+  const { oauthError, clearOAuthError } = useAuth();
+
+  const [providerEnv, setProviderEnv] = useState<ProviderEnv>(getDefaultProviderEnv());
+  const [showLegacyLogin, setShowLegacyLogin] = useState(false);
+
   const [identifier, setIdentifier] = useState('');
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -28,51 +44,38 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
 
   if (!isOpen) return null;
 
-  const resetState = () => {
+  const displayError = error || oauthError;
+
+  const handleClose = () => {
     setError(null);
     setSuccessMsg(null);
-    setIdentifier('');
-    setEmail('');
-    setUsername('');
-    setFirstName('');
-    setLastName('');
-    setPassword('');
+    clearOAuthError();
+    onClose();
   };
 
-  const switchMode = (newMode: AuthMode) => {
-    resetState();
-    setMode(newMode);
+  const handleProviderLogin = () => {
+    setError(null);
+    clearOAuthError();
+    setLoading(true);
+    startProviderIdLogin(providerEnv);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleLegacySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    clearOAuthError();
     setSuccessMsg(null);
 
     try {
-      if (mode === 'login') {
-        const result = await authenticateUser(identifier, password);
-        if (result.success && result.user) {
-          const safeUser = sanitizeStoredUser(result.user as unknown as Record<string, unknown>);
-          localStorage.setItem('ita_user', JSON.stringify(safeUser));
-          setSuccessMsg('เข้าสู่ระบบสำเร็จ');
-          setTimeout(() => onAuthSuccess(), 1000);
-        } else {
-          throw new Error(result.message || 'เข้าสู่ระบบไม่สำเร็จ');
-        }
+      const result = await authenticateUser(identifier, password);
+      if (result.success && result.user) {
+        const safeUser = sanitizeStoredUser(result.user as unknown as Record<string, unknown>);
+        localStorage.setItem('ita_user', JSON.stringify(safeUser));
+        setSuccessMsg('เข้าสู่ระบบสำเร็จ');
+        setTimeout(() => onAuthSuccess(), 800);
       } else {
-        const userData: UserData = {
-          username,
-          password,
-          name: `${firstName} ${lastName}`,
-        };
-        const result = await registerUser(userData);
-        if (result.status === 'success') {
-          setSuccessMsg('สมัครสมาชิกสำเร็จ กรุณารอการอนุมัติจากผู้ดูแลระบบ');
-        } else {
-          throw new Error(result.message || 'สมัครสมาชิกไม่สำเร็จ');
-        }
+        throw new Error(result.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'เกิดข้อผิดพลาด');
@@ -81,244 +84,220 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
     }
   };
 
-  /* Shared input class */
   const inputStyle: React.CSSProperties = {
     background: 'var(--input-bg)',
     border: '1px solid var(--input-border)',
     color: 'var(--text)',
   };
-  const inputClass =
-    'w-full px-4 py-3 rounded-xl text-sm outline-none transition-all font-prompt placeholder:opacity-50';
 
   return (
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center z-50 animate-in fade-in duration-300"
-        onClick={onClose}
+        className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50 animate-in fade-in duration-300"
+        onClick={handleClose}
       />
 
       {/* Modal */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pointer-events-none">
         <div
-          className="w-full max-w-md rounded-3xl overflow-hidden glass-modal modal-pop relative"
+          className="pointer-events-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl glass-modal modal-pop relative"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top accent gradient */}
           <div className="h-1.5 w-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500" />
 
           {/* Subtle background blob */}
-          <div className="absolute -top-32 -right-32 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-20 bg-gradient-to-br from-emerald-400 to-teal-500" />
+          <div className="absolute -top-28 -right-28 w-56 h-56 rounded-full blur-3xl pointer-events-none opacity-20 bg-gradient-to-br from-emerald-400 to-teal-500" />
 
-          <div className="relative p-8">
-
+          <div className="relative p-5 sm:p-7">
             {/* Close button */}
             <button
-              onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-xl transition-all z-10"
+              onClick={handleClose}
+              className="absolute top-4 right-4 p-2 rounded-xl transition-all z-10 cursor-pointer"
               style={{ color: 'var(--text-muted)', border: '1px solid var(--border)' }}
-              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--bg-card)'}
-              onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+              aria-label="ปิดหน้าต่าง"
             >
               <X size={18} />
             </button>
 
             {/* Header */}
-            <div className="text-center mb-6">
+            <div className="text-center mb-5">
               <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-                style={{ background: 'var(--brand)', color: '#fff' }}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center mx-auto mb-3.5 shadow-lg shadow-emerald-500/20"
+                style={{ background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)', color: '#fff' }}
               >
-                {mode === 'login' ? <LogIn size={30} /> : <UserPlus size={30} />}
+                <ShieldCheck size={30} />
               </div>
-              <h2 className="text-2xl font-bold font-prompt mb-1" style={{ color: 'var(--text)' }}>
-                {mode === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}
+              <h2 className="text-xl sm:text-2xl font-bold font-prompt mb-1" style={{ color: 'var(--text)' }}>
+                เข้าสู่ระบบเจ้าหน้าที่
               </h2>
-              <p className="text-sm font-prompt" style={{ color: 'var(--text-muted)' }}>
-                {mode === 'login' ? 'เข้าสู่ระบบเพื่อจัดการเอกสาร ITA' : 'สร้างบัญชีใหม่สำหรับระบบ ITA'}
+              <p className="text-xs sm:text-sm font-prompt" style={{ color: 'var(--text-muted)' }}>
+                ยืนยันตัวตนผ่าน MOPH Provider ID / Health ID
               </p>
             </div>
 
-            {/* Mode Tabs */}
+            {/* Hospital Restriction Badge */}
             <div
-              className="flex p-1 rounded-2xl mb-6 gap-1"
-              style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+              className="flex items-center gap-3 p-3.5 rounded-2xl mb-5"
+              style={{
+                background: 'var(--brand-light)',
+                border: '1px solid var(--brand-border)',
+              }}
             >
-              {(['login', 'register'] as AuthMode[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => switchMode(m)}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-sm font-semibold transition-all duration-200 font-prompt"
-                  style={mode === m ? {
-                    background: 'var(--bg-surface)',
-                    color: 'var(--brand)',
-                    border: '1px solid var(--brand-border)',
-                    boxShadow: '0 1px 4px rgba(0,0,0,0.1)',
-                  } : {
-                    color: 'var(--text-muted)',
-                    border: '1px solid transparent',
-                  }}
-                >
-                  {m === 'login' ? <LogIn size={14} /> : <UserPlus size={14} />}
-                  {m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก'}
-                </button>
-              ))}
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white"
+                style={{ background: 'var(--brand)' }}
+              >
+                <Building2 size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold font-prompt" style={{ color: 'var(--brand)' }}>
+                  เฉพาะเจ้าหน้าที่โรงพยาบาลหนองหาน
+                </p>
+                <p className="text-[11px] font-prompt mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                  รหัสหน่วยบริการ (HCODE): <span className="font-bold">11018</span> • Super App By รพ.หนองหาน
+                </p>
+              </div>
             </div>
 
-            {/* Alerts */}
-            {error && (
-              <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4 font-prompt animate-in fade-in duration-200">
-                <AlertCircle size={16} className="shrink-0" />
-                {error}
+            {/* Error / Success */}
+            {displayError && (
+              <div className="mb-4 flex items-start gap-2.5 bg-red-500/10 border border-red-500/30 text-red-500 text-xs sm:text-sm px-3.5 py-3 rounded-2xl font-prompt animate-in fade-in duration-200">
+                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                <span>{displayError}</span>
               </div>
             )}
+
             {successMsg && (
-              <div
-                className="flex items-start gap-2 text-sm px-4 py-3 rounded-xl mb-4 font-prompt animate-in fade-in duration-200"
-                style={{ background: 'var(--brand-light)', border: '1px solid var(--brand-border)', color: 'var(--brand)' }}
-              >
-                <CheckCircle size={16} className="shrink-0 mt-0.5" />
-                <p>{successMsg}</p>
+              <div className="mb-4 flex items-center gap-2.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 text-xs sm:text-sm px-3.5 py-3 rounded-2xl font-prompt animate-in fade-in duration-200">
+                <CheckCircle size={16} className="shrink-0" />
+                <span>{successMsg}</span>
               </div>
             )}
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-
-              {mode === 'register' && (
-                <>
-                  {/* ชื่อ + นามสกุล */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold uppercase tracking-wide font-prompt" style={{ color: 'var(--text-muted)' }}>
-                        ชื่อจริง
-                      </label>
-                      <input
-                        type="text" value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="ชื่อ" required={mode === 'register'}
-                        className={inputClass} style={inputStyle}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold uppercase tracking-wide font-prompt" style={{ color: 'var(--text-muted)' }}>
-                        นามสกุล
-                      </label>
-                      <input
-                        type="text" value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        placeholder="นามสกุล" required={mode === 'register'}
-                        className={inputClass} style={inputStyle}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Username */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase tracking-wide font-prompt" style={{ color: 'var(--text-muted)' }}>
-                      ชื่อผู้ใช้งาน
-                    </label>
-                    <div className="relative">
-                      <UserPlus size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-                      <input
-                        type="text" value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder="ตั้ง Username สำหรับล็อกอิน"
-                        required={mode === 'register'}
-                        className={`${inputClass} pl-10`} style={inputStyle}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Email */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase tracking-wide font-prompt" style={{ color: 'var(--text-muted)' }}>
-                      อีเมล
-                    </label>
-                    <div className="relative">
-                      <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-                      <input
-                        type="email" value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        required={mode === 'register'}
-                        className={`${inputClass} pl-10`} style={inputStyle}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Login identifier */}
-              {mode === 'login' && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold uppercase tracking-wide font-prompt" style={{ color: 'var(--text-muted)' }}>
-                    อีเมล หรือ ชื่อผู้ใช้งาน
-                  </label>
-                  <div className="relative">
-                    <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-                    <input
-                      type="text" value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="กรอกอีเมล หรือ Username"
-                      required={mode === 'login'}
-                      className={`${inputClass} pl-10`} style={inputStyle}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Password */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wide font-prompt" style={{ color: 'var(--text-muted)' }}>
-                  รหัสผ่าน
-                </label>
-                <div className="relative">
-                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="รหัสผ่าน"
-                    required
-                    className={`${inputClass} pl-10 pr-10`}
-                    style={inputStyle}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-                {mode === 'register' && (
-                  <p className="text-xs font-prompt" style={{ color: 'var(--text-muted)' }}>
-                    รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร
-                  </p>
-                )}
+            {/* Main Provider ID Login Button */}
+            <div className="space-y-3">
+              {/* Environment Switch (PRD / UAT) */}
+              <div
+                className="grid grid-cols-2 p-1 rounded-xl gap-1 text-xs font-prompt"
+                style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setProviderEnv('prd')}
+                  className="py-1.5 rounded-lg font-semibold transition-all cursor-pointer"
+                  style={
+                    providerEnv === 'prd'
+                      ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
+                      : { color: 'var(--text-muted)' }
+                  }
+                >
+                  PRD (ใช้งานจริง)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProviderEnv('uat')}
+                  className="py-1.5 rounded-lg font-semibold transition-all cursor-pointer"
+                  style={
+                    providerEnv === 'uat'
+                      ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
+                      : { color: 'var(--text-muted)' }
+                  }
+                >
+                  UAT (ทดสอบ)
+                </button>
               </div>
 
-              {/* Submit Button — pill style DESIGN.md */}
               <button
-                type="submit"
+                type="button"
+                onClick={handleProviderLogin}
                 disabled={loading}
-                className="w-full py-3 rounded-full font-bold text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-prompt mt-2"
-                style={{ background: 'var(--brand)', color: '#ffffff', border: '1px solid var(--brand-hover)' }}
+                className="w-full py-3.5 px-5 rounded-2xl text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/20 active:scale-[0.98] transition-all duration-200 disabled:opacity-60 flex items-center justify-center gap-2.5 font-prompt cursor-pointer"
+                style={{
+                  background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+                }}
               >
-                {loading ? (
+                {loading && !showLegacyLogin ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    กำลังดำเนินการ...
+                    <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    <span>กำลังเชื่อมต่อไปยัง Health ID...</span>
                   </>
-                ) : mode === 'login' ? (
-                  <><LogIn size={16} /> เข้าสู่ระบบ</>
                 ) : (
-                  <><UserPlus size={16} /> สมัครสมาชิก</>
+                  <>
+                    <ShieldCheck size={20} />
+                    <span>เข้าสู่ระบบด้วย Provider ID</span>
+                    <ArrowRight size={17} />
+                  </>
                 )}
               </button>
-            </form>
+            </div>
+
+            {/* Optional Collapsible Legacy Admin Login */}
+            <div className="mt-5 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+              <button
+                type="button"
+                onClick={() => setShowLegacyLogin((prev) => !prev)}
+                className="w-full flex items-center justify-center gap-1.5 text-xs font-prompt transition-opacity hover:opacity-80 cursor-pointer"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <KeyRound size={13} />
+                <span>{showLegacyLogin ? 'ซ่อนการเข้าสู่ระบบบัญชีผู้ดูแล' : 'เข้าสู่ระบบด้วยบัญชีผู้ดูแลระบบ (สำรอง)'}</span>
+              </button>
+
+              {showLegacyLogin && (
+                <form onSubmit={handleLegacySubmit} className="mt-4 space-y-3 animate-in fade-in duration-200">
+                  <div>
+                    <input
+                      type="text"
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      required
+                      placeholder="ชื่อผู้ใช้ (Username)"
+                      className="w-full px-4 py-2.5 rounded-xl text-sm outline-none font-prompt"
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div className="relative">
+                    <Lock
+                      size={14}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      style={{ color: 'var(--text-muted)' }}
+                    />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      placeholder="รหัสผ่าน"
+                      className="w-full pl-9 pr-10 py-2.5 rounded-xl text-sm outline-none font-prompt"
+                      style={inputStyle}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold font-prompt flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    style={{
+                      background: 'var(--bg-card)',
+                      color: 'var(--text)',
+                      border: '1px solid var(--border-mid)',
+                    }}
+                  >
+                    <LogIn size={15} />
+                    <span>เข้าสู่ระบบ (บัญชีสำรอง)</span>
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       </div>

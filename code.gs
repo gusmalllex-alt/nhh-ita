@@ -480,6 +480,218 @@ function uploadBanner(data) {
   }
 }
 
+// --- Provider ID (MOPH Health ID OAuth) ---
+
+const ALLOWED_HCODE = "11018";
+
+function getProviderConfig_(env) {
+  const props = PropertiesService.getScriptProperties();
+  const isUat = String(env || "").toLowerCase() === "uat";
+
+  if (isUat) {
+    return {
+      env: "uat",
+      healthIdUrl: "https://uat-moph.id.th",
+      providerUrl: "https://uat-provider.id.th",
+      healthClientId: props.getProperty("HEALTH_ID_UAT_CLIENT_ID") || "019eca47-a5e4-7bf3-bc6d-45fed747be13",
+      healthSecretKey: props.getProperty("HEALTH_ID_UAT_SECRET_KEY") || "",
+      providerClientId: props.getProperty("PROVIDER_UAT_CLIENT_ID") || "3018aa53-7f2e-4dad-bc85-947355d58123",
+      providerSecretKey: props.getProperty("PROVIDER_UAT_SECRET_KEY") || "",
+    };
+  }
+
+  return {
+    env: "prd",
+    healthIdUrl: "https://moph.id.th",
+    providerUrl: "https://provider.id.th",
+    healthClientId: props.getProperty("HEALTH_ID_PRD_CLIENT_ID") || "019eca47-ca58-7deb-9feb-bd1f06956605",
+    healthSecretKey: props.getProperty("HEALTH_ID_PRD_SECRET_KEY") || "",
+    providerClientId: props.getProperty("PROVIDER_PRD_CLIENT_ID") || "95e5b7ca-0ff9-4989-bb74-81812eda4d4f",
+    providerSecretKey: props.getProperty("PROVIDER_PRD_SECRET_KEY") || "",
+  };
+}
+
+function providerIdLogin(data) {
+  try {
+    const code = data && data.code ? String(data.code).trim() : "";
+    const redirectUri = data && data.redirect_uri ? String(data.redirect_uri).trim() : "";
+    const env = data && data.env ? String(data.env).trim() : "prd";
+
+    if (!code || !redirectUri) {
+      return { status: "error", message: "ข้อมูล OAuth (code หรือ redirect_uri) ไม่ครบถ้วน" };
+    }
+
+    const cfg = getProviderConfig_(env);
+    if (!cfg.healthSecretKey || !cfg.providerSecretKey) {
+      return {
+        status: "error",
+        message: "ยังไม่ได้ตั้งค่า Secret Key ของ Health ID / Provider ID ใน Script Properties ของ Google Apps Script",
+      };
+    }
+
+    // Step 1: Exchange authorization code for Health ID access_token
+    const healthTokenRes = UrlFetchApp.fetch(cfg.healthIdUrl + "/api/v1/token", {
+      method: "post",
+      contentType: "application/x-www-form-urlencoded",
+      payload: {
+        grant_type: "authorization_code",
+        code: code,
+        redirect_uri: redirectUri,
+        client_id: cfg.healthClientId,
+        client_secret: cfg.healthSecretKey,
+      },
+      muteHttpExceptions: true,
+    });
+
+    const healthStatus = healthTokenRes.getResponseCode();
+    const healthJson = JSON.parse(healthTokenRes.getContentText() || "{}");
+    const healthAccessToken = (healthJson.data && healthJson.data.access_token) || healthJson.access_token;
+
+    if (healthStatus !== 200 || !healthAccessToken) {
+      return {
+        status: "error",
+        message: "ยืนยันตัวตนกับ Health ID ไม่สำเร็จ: " + (healthJson.message || "HTTP " + healthStatus),
+      };
+    }
+
+    // Step 2: Exchange Health ID access_token for Provider ID access_token
+    const providerTokenRes = UrlFetchApp.fetch(cfg.providerUrl + "/api/v1/services/token", {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({
+        client_id: cfg.providerClientId,
+        secret_key: cfg.providerSecretKey,
+        token_by: "Health ID",
+        token: healthAccessToken,
+      }),
+      muteHttpExceptions: true,
+    });
+
+    const providerTokenStatus = providerTokenRes.getResponseCode();
+    const providerTokenJson = JSON.parse(providerTokenRes.getContentText() || "{}");
+    const providerAccessToken =
+      (providerTokenJson.data && providerTokenJson.data.access_token) || providerTokenJson.access_token;
+
+    if (providerTokenStatus !== 200 || !providerAccessToken) {
+      return {
+        status: "error",
+        message:
+          providerTokenJson.message_th ||
+          providerTokenJson.message ||
+          "ไม่พบข้อมูล Provider ID ของบัญชีนี้ กรุณาลงทะเบียน Provider ID ก่อนใช้งาน",
+      };
+    }
+
+    // Step 3: Fetch Provider ID Profile & Organizations
+    const profileRes = UrlFetchApp.fetch(
+      cfg.providerUrl + "/api/v1/services/profile?moph_idp_permission=1&position_type=1",
+      {
+        method: "get",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + providerAccessToken,
+          "client-id": cfg.providerClientId,
+          "secret-key": cfg.providerSecretKey,
+        },
+        muteHttpExceptions: true,
+      }
+    );
+
+    const profileStatus = profileRes.getResponseCode();
+    const profileJson = JSON.parse(profileRes.getContentText() || "{}");
+    const profileData = profileJson.data;
+
+    if (profileStatus !== 200 || !profileData) {
+      return {
+        status: "error",
+        message: "ไม่สามารถดึงข้อมูลโปรไฟล์จาก Provider ID ได้ (" + (profileJson.message || "HTTP " + profileStatus) + ")",
+      };
+    }
+
+    // Step 4: Enforce Hospital Code (hcode === "11018")
+    const organizations = Array.isArray(profileData.organization) ? profileData.organization : [];
+    const matchedOrg = organizations.find(function (org) {
+      return String(org.hcode || "").trim() === ALLOWED_HCODE;
+    });
+
+    if (!matchedOrg) {
+      return {
+        status: "error",
+        message: "เฉพาะเจ้าหน้าที่โรงพยาบาลหนองหาน (รหัสหน่วยบริการ 11018) เท่านั้นที่สามารถเข้าสู่ระบบได้",
+      };
+    }
+
+    const providerId = String(profileData.provider_id || profileData.account_id || "").trim();
+    const displayName = String(
+      profileData.name_th ||
+        ((profileData.firstname_th || "") + " " + (profileData.lastname_th || "")).trim() ||
+        providerId
+    ).trim();
+
+    if (!providerId) {
+      return { status: "error", message: "ไม่พบรหัส Provider ID ในข้อมูลโปรไฟล์" };
+    }
+
+    // Step 5: Sync user with ITA_Users sheet (preserve existing role if already registered)
+    const lock = LockService.getScriptLock();
+    lock.tryLock(10000);
+    let finalRole = matchedOrg.is_hr_admin || matchedOrg.is_director ? "admin" : "staff";
+    let finalStatus = "approved";
+
+    try {
+      const ss = SpreadsheetApp.openById(SHEET_ID);
+      let sheet = ss.getSheetByName(SHEET_USERS_NAME);
+      if (!sheet) {
+        sheet = ss.insertSheet(SHEET_USERS_NAME);
+        sheet.appendRow(["Username", "Password", "Name", "Role", "Status"]);
+      }
+
+      const rows = sheet.getDataRange().getValues();
+      let foundRowIndex = -1;
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]).trim() === providerId) {
+          foundRowIndex = i + 1;
+          finalRole = String(rows[i][3] || finalRole);
+          finalStatus = String(rows[i][4] || "approved");
+          break;
+        }
+      }
+
+      if (foundRowIndex > 0) {
+        sheet.getRange(foundRowIndex, 3).setValue(displayName);
+      } else {
+        sheet.appendRow([providerId, "", displayName, finalRole, "approved"]);
+      }
+    } finally {
+      lock.releaseLock();
+    }
+
+    if (finalStatus !== "approved") {
+      return {
+        status: "error",
+        message: "บัญชีของท่านยังไม่ได้รับอนุญาตให้เข้าใช้งาน กรุณาติดต่อผู้ดูแลระบบ",
+      };
+    }
+
+    return {
+      status: "success",
+      user: {
+        id: 0,
+        username: providerId,
+        name: displayName,
+        role: finalRole,
+        status: finalStatus,
+        provider_id: providerId,
+        hcode: ALLOWED_HCODE,
+        hname_th: matchedOrg.hname_th || "โรงพยาบาลหนองหาน",
+        position: matchedOrg.position || matchedOrg.position_type || "",
+      },
+    };
+  } catch (e) {
+    return { status: "error", message: "เกิดข้อผิดพลาดในการเชื่อมต่อ Provider ID: " + e.toString() };
+  }
+}
+
 // --- CORS Support for Next.js Integration ---
 
 function doPost(e) {
@@ -539,6 +751,9 @@ function doPost(e) {
       break;
     case 'uploadBanner':
       result = uploadBanner(data);
+      break;
+    case 'providerIdLogin':
+      result = providerIdLogin(data);
       break;
     default:
       result = { status: 'error', message: 'Unknown function' };

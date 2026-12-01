@@ -11,25 +11,30 @@ import DocumentModal from '@/components/modals/DocumentModal';
 import UserManagementModal from '@/components/modals/UserManagementModal';
 import UserProfileModal from '@/components/modals/UserProfileModal';
 import MoitManagementModal from '@/components/modals/MoitManagementModal';
-import { getDocuments, getMoits, deleteMoit, type Document as GASDocument, type User as GASUser } from '@/lib/google-apps-script';
+import { getDocuments, getMoits, deleteMoit, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getCurrentFiscalYear } from '@/lib/fiscal-year';
 import { MOIT_DESCRIPTIONS } from '@/lib/moit-data';
-import { sanitizeStoredUser } from '@/lib/security';
+import { useAuth } from '@/components/providers/AuthProvider';
 
 // Use the Document type from Google Apps Script
 type Document = GASDocument;
-type SafeUser = Omit<GASUser, 'password'>;
 
 export default function Home() {
-  // --- Auth State ---
-  const [user, setUser] = useState<SafeUser | null>(null);
-  const [userRole, setUserRole] = useState<string>('viewer');
-  const [authLoading, setAuthLoading] = useState(true);
+  // --- Auth State (shared with Navbar via AuthProvider) ---
+  const {
+    user,
+    isSuperAdmin,
+    isStaff,
+    showAuthModal,
+    setShowAuthModal,
+    showProfileModal,
+    setShowProfileModal,
+    showUserModal,
+    setShowUserModal,
+    reloadAuth,
+  } = useAuth();
 
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showDocumentModal, setShowDocumentModal] = useState(false);
-  const [showUserModal, setShowUserModal] = useState(false);
-  const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMoitModal, setShowMoitModal] = useState(false);
   const [editingDoc, setEditingDoc] = useState<Document | null>(null);
 
@@ -41,50 +46,6 @@ export default function Home() {
   const [selectedMoit, setSelectedMoit] = useState<string | null>(null);
   const [selectedRoundTab, setSelectedRoundTab] = useState("All");
   const [searchQuery, setSearchQuery] = useState('');
-
-  // ตรวจสอบ role ของผู้ใช้
-  const isSuperAdmin = user?.username === 'admin' || userRole === 'admin';
-  const isStaff = isSuperAdmin || userRole === 'staff';
-
-  // --- Listen to Auth Session ---
-  useEffect(() => {
-    // Check for stored user in localStorage (strip password if present from older sessions)
-    const storedUser = localStorage.getItem('ita_user');
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser) as Record<string, unknown>;
-        const safeUser = sanitizeStoredUser(parsedUser) as SafeUser | null;
-        if (safeUser) {
-          if ('password' in parsedUser) {
-            localStorage.setItem('ita_user', JSON.stringify(safeUser));
-          }
-          setUser(safeUser);
-          setUserRole(safeUser.role || 'staff');
-        }
-      } catch (e) {
-        console.error('Error parsing stored user:', e);
-        localStorage.removeItem('ita_user');
-      }
-    }
-    setAuthLoading(false);
-  }, []);
-
-  // Function to reload auth state from localStorage
-  const reloadAuth = () => {
-    const storedUser = localStorage.getItem('ita_user');
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser) as Record<string, unknown>;
-        const safeUser = sanitizeStoredUser(parsedUser) as SafeUser | null;
-        if (safeUser) {
-          setUser(safeUser);
-          setUserRole(safeUser.role || 'staff');
-        }
-      } catch (e) {
-        console.error('Error parsing stored user:', e);
-      }
-    }
-  };
 
   const fetchData = async (forceRefresh = false) => {
     console.log('fetchData called');
@@ -188,12 +149,6 @@ export default function Home() {
     return filtered;
   }, [items, selectedYear, selectedMoit, selectedRoundTab]);
 
-  const handleSignOut = () => {
-    localStorage.removeItem('ita_user');
-    setUser(null);
-    setUserRole('viewer');
-  };
-
   const handleAddMoit = () => {
     setShowMoitModal(true);
   };
@@ -234,8 +189,8 @@ export default function Home() {
   const availableYears = Array.from(new Set([...baseYears, ...customYears, ...dbYears])).sort().reverse();
 
   return (
-    <main className="flex-1 flex flex-col w-full animate-in fade-in duration-500 pb-20" style={{ background: 'var(--bg)' }}>
-      <div className="container mx-auto px-4 mt-4 sm:mt-6 space-y-6">
+    <main className="flex-1 flex flex-col w-full animate-in fade-in duration-500 pb-12 sm:pb-20" style={{ background: 'var(--bg)' }}>
+      <div className="container mx-auto px-3 sm:px-4 mt-4 sm:mt-6 space-y-5 sm:space-y-6">
         
         {/* ส่วนแบนเนอร์สรุปภาพรวม (แสดงเมื่ออยู่หน้ารวม) */}
         {!selectedMoit && (
@@ -258,13 +213,7 @@ export default function Home() {
           setSelectedRoundTab={setSelectedRoundTab}
           isAdmin={isSuperAdmin}
           isStaff={isStaff}
-          user={user}
-          authLoading={authLoading}
-          onLoginClick={() => setShowAuthModal(true)}
-          onLogoutClick={handleSignOut}
           onUploadClick={() => setShowDocumentModal(true)}
-          onManageUsersClick={() => setShowUserModal(true)}
-          onProfileClick={() => setShowProfileModal(true)}
           onAddMoitClick={handleAddMoit}
           onRefresh={handleManualRefresh}
           availableYears={availableYears}

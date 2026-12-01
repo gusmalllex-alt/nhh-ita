@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   Trash2,
   Plus,
-  Sparkles,
   Inbox
 } from 'lucide-react';
 
@@ -71,11 +70,10 @@ export default function MoitGrid({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {filteredList.map((moit, idx) => {
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {filteredList.map((moit) => {
         const count = docCounts[moit.id] || 0;
         const hasDocs = count > 0;
-        const moitNumber = moit.id.replace(/\D/g, '') || String(idx + 1);
 
         return (
           <div
@@ -86,7 +84,7 @@ export default function MoitGrid({
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') onSelect(moit.id);
             }}
-            className="group relative flex flex-col justify-between p-5 sm:p-6 rounded-3xl transition-all duration-300 text-left cursor-pointer select-none overflow-hidden focus:outline-none hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-500/10 active:scale-[0.98] border"
+            className="group relative flex flex-col justify-between p-4 sm:p-6 rounded-2xl sm:rounded-3xl transition-all duration-300 text-left cursor-pointer select-none overflow-hidden focus:outline-none focus:ring-2 focus:ring-emerald-500/40 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/10 active:scale-[0.98] border"
             style={{
               background: 'var(--bg-surface)',
               borderColor: 'var(--border)',
@@ -100,6 +98,14 @@ export default function MoitGrid({
               el.style.borderColor = 'var(--border)';
             }}
           >
+            {/* Top accent line for active MOITs */}
+            {hasDocs && (
+              <div
+                className="absolute top-0 left-0 right-0 h-1 opacity-80 group-hover:opacity-100 transition-opacity"
+                style={{ background: 'linear-gradient(90deg, var(--brand) 0%, #14b8a6 100%)' }}
+              />
+            )}
+
             {/* Ambient subtle glow when has documents */}
             {hasDocs && (
               <div
@@ -159,9 +165,9 @@ export default function MoitGrid({
             </div>
 
             {/* Icon + Information */}
-            <div className="relative z-10 space-y-3 mb-4">
+            <div className="relative z-10 flex sm:flex-col items-start sm:items-stretch gap-3.5 sm:gap-3 mb-3.5 sm:mb-4">
               <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-xs group-hover:scale-105"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-xs group-hover:scale-105 shrink-0"
                 style={
                   hasDocs
                     ? {

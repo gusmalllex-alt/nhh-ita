@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 import Navbar from "@/components/layout/Navbar";
 
 export const metadata: Metadata = {
@@ -34,8 +35,10 @@ export default function RootLayout({
       </head>
       <body className="flex flex-col min-h-screen font-prompt overflow-x-hidden" style={{ background: 'var(--bg)', color: 'var(--text)' }} suppressHydrationWarning>
         <ThemeProvider>
-          <Navbar />
-          {children}
+          <AuthProvider>
+            <Navbar />
+            {children}
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

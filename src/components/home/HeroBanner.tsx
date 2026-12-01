@@ -9,7 +9,6 @@ interface HeroBannerProps {
   totalMoits: number;
   selectedYear: string;
   selectedRoundTab: string;
-  onExploreClick?: () => void;
 }
 
 export default function HeroBanner({
@@ -18,80 +17,97 @@ export default function HeroBanner({
   totalMoits = 22,
   selectedYear,
   selectedRoundTab,
-  onExploreClick
 }: HeroBannerProps) {
   const percentage = totalMoits > 0 ? Math.min(100, Math.round((activeMoits / totalMoits) * 100)) : 0;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl transition-all duration-300 border border-emerald-500/20"
+    <section
+      className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 text-white shadow-xl transition-all duration-300 border border-emerald-400/20"
       style={{
-        background: 'linear-gradient(135deg, #064e3b 0%, #065f46 45%, #047857 100%)',
+        background: 'linear-gradient(135deg, #064e3b 0%, #065f46 48%, #047857 100%)',
       }}
     >
-      {/* Decorative ambient blurred circles */}
-      <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
-      <div className="absolute right-1/4 -bottom-20 w-72 h-72 rounded-full bg-teal-300/15 blur-2xl pointer-events-none" />
+      {/* Subtle geometric dot pattern */}
+      <div
+        className="absolute inset-0 opacity-[0.07] pointer-events-none"
+        style={{
+          backgroundImage: 'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
+          backgroundSize: '20px 20px',
+        }}
+      />
 
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        
-        {/* Left: Title & Subtitle */}
-        <div className="lg:col-span-7 space-y-3.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-medium text-emerald-200">
-            <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
+      {/* Ambient glows */}
+      <div className="absolute -right-16 -top-16 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-emerald-400/15 blur-3xl pointer-events-none" />
+      <div className="absolute left-1/4 -bottom-24 w-64 h-64 rounded-full bg-teal-300/15 blur-3xl pointer-events-none" />
+
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+        {/* Left: Title & Info */}
+        <div className="lg:col-span-7 space-y-3 sm:space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-medium text-emerald-100">
+            <Sparkles size={12} className="text-emerald-300 shrink-0" />
             <span>ระบบประเมินคุณธรรมและความโปร่งใส (MOPH ITA)</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight font-prompt">
-            ศูนย์รวมข้อมูลและเอกสารหลักฐาน <br />
-            <span className="text-emerald-300">ITA โรงพยาบาลหนองหาน</span>
-          </h1>
+          <h2 className="text-xl sm:text-3xl lg:text-[2.25rem] font-extrabold tracking-tight text-white leading-snug sm:leading-tight font-prompt">
+            ศูนย์รวมข้อมูลและเอกสารหลักฐาน{' '}
+            <span className="text-emerald-300 block sm:inline">ITA โรงพยาบาลหนองหาน</span>
+          </h2>
 
-          <p className="text-emerald-100/85 text-xs sm:text-sm font-light max-w-xl leading-relaxed">
-            เปิดเผยข้อมูลสาธารณะและการดำเนินงานตามเกณฑ์การประเมิน MOIT 1–22 ประจำปีงบประมาณ {selectedYear} เพื่อความโปร่งใสและตรวจสอบได้ตามหลักธรรมาภิบาล
+          <p className="text-emerald-100/85 text-xs sm:text-sm font-light max-w-xl leading-relaxed font-prompt">
+            เปิดเผยข้อมูลสาธารณะตามเกณฑ์การประเมิน MOIT 1–{totalMoits} ประจำปีงบประมาณ {selectedYear} โปร่งใส ตรวจสอบได้ ยึดมั่นหลักธรรมาภิบาล
           </p>
 
-          <div className="pt-1 flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs border border-white/15">
-              <Calendar size={13} className="text-emerald-300" />
+          <div className="pt-0.5 flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] sm:text-xs border border-white/15 backdrop-blur-xs font-prompt">
+              <Calendar size={13} className="text-emerald-300 shrink-0" />
               <span>ปีงบประมาณ {selectedYear}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs border border-white/15">
-              <ShieldCheck size={13} className="text-emerald-300" />
-              <span>รอบการประเมิน: {selectedRoundTab === 'All' ? 'ทุกรอบการประเมิน' : selectedRoundTab}</span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-[11px] sm:text-xs border border-white/15 backdrop-blur-xs font-prompt">
+              <ShieldCheck size={13} className="text-emerald-300 shrink-0" />
+              <span>{selectedRoundTab === 'All' ? 'ทุกรอบการประเมิน' : `รอบ ${selectedRoundTab}`}</span>
             </span>
           </div>
         </div>
 
-        {/* Right: Quick KPI Stat Cards */}
-        <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
-          
+        {/* Right: KPI Stat Cards */}
+        <div className="lg:col-span-5 grid grid-cols-2 gap-2.5 sm:gap-3.5">
           {/* Card 1: Total Docs */}
-          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm transition-transform hover:-translate-y-0.5">
-            <div className="flex items-center justify-between text-emerald-200 text-xs font-medium">
-              <span>เอกสารเผยแพร่แล้ว</span>
-              <Files size={15} className="text-emerald-300" />
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between text-emerald-100 text-[11px] sm:text-xs font-medium font-prompt">
+              <span>เอกสารเผยแพร่</span>
+              <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                <Files size={14} className="text-emerald-300" />
+              </div>
             </div>
             <div className="flex items-baseline gap-1 mt-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{totalDocs}</span>
-              <span className="text-xs text-emerald-200 font-medium">ฉบับ</span>
+              <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-prompt">
+                {totalDocs}
+              </span>
+              <span className="text-[11px] sm:text-xs text-emerald-200 font-medium font-prompt">ฉบับ</span>
             </div>
             <div className="w-full bg-white/20 rounded-full h-1.5 mt-2.5 overflow-hidden">
               <div
                 className="bg-emerald-300 h-full rounded-full transition-all duration-700"
-                style={{ width: `${Math.min(100, Math.max(10, totalDocs * 2))}%` }}
+                style={{ width: `${totalDocs > 0 ? Math.min(100, Math.max(12, totalDocs * 2)) : 0}%` }}
               />
             </div>
           </div>
 
           {/* Card 2: Active MOITs */}
-          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm transition-transform hover:-translate-y-0.5">
-            <div className="flex items-center justify-between text-emerald-200 text-xs font-medium">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between text-emerald-100 text-[11px] sm:text-xs font-medium font-prompt">
               <span>MOIT ที่มีข้อมูล</span>
-              <Layers size={15} className="text-emerald-300" />
+              <div className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                <Layers size={14} className="text-emerald-300" />
+              </div>
             </div>
             <div className="flex items-baseline gap-1 mt-2">
-              <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{activeMoits}</span>
-              <span className="text-xs text-emerald-200 font-medium">/ {totalMoits} หมวด</span>
+              <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-prompt">
+                {activeMoits}
+              </span>
+              <span className="text-[11px] sm:text-xs text-emerald-200 font-medium font-prompt">
+                / {totalMoits} หมวด
+              </span>
             </div>
             <div className="w-full bg-white/20 rounded-full h-1.5 mt-2.5 overflow-hidden">
               <div
@@ -101,25 +117,25 @@ export default function HeroBanner({
             </div>
           </div>
 
-          {/* Card 3: Completion Status Progress */}
-          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm col-span-2 flex items-center justify-between gap-3">
-            <div className="space-y-1">
+          {/* Card 3: Completion Progress */}
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm col-span-2 flex items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 size={14} className="text-emerald-300" />
-                <span className="text-xs font-semibold text-white">ความครอบคลุมตัวชี้วัด</span>
+                <CheckCircle2 size={14} className="text-emerald-300 shrink-0" />
+                <span className="text-xs font-semibold text-white font-prompt">ความครอบคลุมตัวชี้วัด</span>
               </div>
-              <p className="text-[11px] text-emerald-100/80">
-                {activeMoits >= totalMoits ? 'ข้อมูลครบถ้วนทุกหมวดหมู่' : `พร้อมเผยแพร่แล้ว ${percentage}% ของตัวชี้วัดทั้งหมด`}
+              <p className="text-[11px] text-emerald-100/80 font-prompt truncate">
+                {activeMoits >= totalMoits
+                  ? 'ข้อมูลครบถ้วนทุกหมวดหมู่แล้ว'
+                  : `พร้อมเผยแพร่แล้ว ${percentage}% ของตัวชี้วัดทั้งหมด`}
               </p>
             </div>
-            <div className="text-right shrink-0">
-              <span className="text-xl sm:text-2xl font-black text-emerald-300">{percentage}%</span>
+            <div className="px-2.5 py-1 rounded-xl bg-emerald-400/20 border border-emerald-300/30 shrink-0">
+              <span className="text-lg sm:text-2xl font-black text-emerald-200 font-prompt">{percentage}%</span>
             </div>
           </div>
-
         </div>
-
       </div>
-    </div>
+    </section>
   );
 }

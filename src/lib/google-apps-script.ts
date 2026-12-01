@@ -19,10 +19,14 @@ export interface Document {
 export interface User {
   id: number;
   username: string;
-  password: string;
+  password?: string;
   name: string;
   role: string;
   status: string;
+  provider_id?: string;
+  hcode?: string;
+  hname_th?: string;
+  position?: string;
 }
 
 export interface UploadData {
@@ -202,6 +206,27 @@ export async function authenticateUser(username: string, password: string): Prom
   } else {
     return { success: false, message: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือบัญชียังไม่ได้รับอนุมัติ' };
   }
+}
+
+export async function loginWithProviderId(
+  code: string,
+  redirectUri: string,
+  env: 'prd' | 'uat' = 'prd'
+): Promise<{ success: boolean; user?: User; message?: string }> {
+  const result = await callScriptWithCORS('providerIdLogin', {
+    code,
+    redirect_uri: redirectUri,
+    env,
+  });
+
+  if (result && result.status === 'success' && result.user) {
+    return { success: true, user: result.user as User };
+  }
+
+  return {
+    success: false,
+    message: (result && result.message) || 'เข้าสู่ระบบด้วย Provider ID ไม่สำเร็จ',
+  };
 }
 
 // Banner Management
