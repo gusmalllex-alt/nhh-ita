@@ -15,11 +15,7 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { authenticateUser } from '@/lib/google-apps-script';
-import {
-  getDefaultProviderEnv,
-  startProviderIdLogin,
-  type ProviderEnv,
-} from '@/lib/provider-id';
+import { startProviderIdLogin } from '@/lib/provider-id';
 import { sanitizeStoredUser } from '@/lib/security';
 import { useAuth } from '@/components/providers/AuthProvider';
 
@@ -32,7 +28,6 @@ interface AuthModalProps {
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
   const { oauthError, clearOAuthError } = useAuth();
 
-  const [providerEnv, setProviderEnv] = useState<ProviderEnv>(getDefaultProviderEnv());
   const [showLegacyLogin, setShowLegacyLogin] = useState(false);
 
   const [identifier, setIdentifier] = useState('');
@@ -57,7 +52,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
     setError(null);
     clearOAuthError();
     setLoading(true);
-    startProviderIdLogin(providerEnv);
+    startProviderIdLogin();
   };
 
   const handleLegacySubmit = async (e: React.FormEvent) => {
@@ -178,37 +173,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
 
             {/* Main Provider ID Login Button */}
             <div className="space-y-3">
-              {/* Environment Switch (PRD / UAT) */}
-              <div
-                className="grid grid-cols-2 p-1 rounded-xl gap-1 text-xs font-prompt"
-                style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setProviderEnv('prd')}
-                  className="py-1.5 rounded-lg font-semibold transition-all cursor-pointer"
-                  style={
-                    providerEnv === 'prd'
-                      ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
-                      : { color: 'var(--text-muted)' }
-                  }
-                >
-                  PRD (ใช้งานจริง)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProviderEnv('uat')}
-                  className="py-1.5 rounded-lg font-semibold transition-all cursor-pointer"
-                  style={
-                    providerEnv === 'uat'
-                      ? { background: 'var(--bg-surface)', color: 'var(--brand)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
-                      : { color: 'var(--text-muted)' }
-                  }
-                >
-                  UAT (ทดสอบ)
-                </button>
-              </div>
-
               <button
                 type="button"
                 onClick={handleProviderLogin}
