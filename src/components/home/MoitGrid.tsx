@@ -2,6 +2,15 @@
 
 import React from 'react';
 import { MOIT_DESCRIPTIONS } from '@/lib/moit-data';
+import {
+  FolderKanban,
+  FileCheck2,
+  ArrowUpRight,
+  Trash2,
+  Plus,
+  Sparkles,
+  Inbox
+} from 'lucide-react';
 
 interface Moit {
   id: string;
@@ -12,26 +21,61 @@ interface Moit {
 interface MoitGridProps {
   onSelect: (moitId: string) => void;
   moitList?: Moit[];
-  // Use to pass document counts for each MOIT folder
   docCounts?: Record<string, number>;
   canManage?: boolean;
   canDelete?: boolean;
   onAddMoitClick?: () => void;
   onDeleteMoit?: (moitId: string) => void;
+  searchQuery?: string;
 }
 
 const DEFAULT_MOITS = Array.from({ length: 22 }, (_, i) => ({
   id: `MOIT ${i + 1}`,
   name: `MOIT ${i + 1}`,
-  createdAt: new Date().toISOString()
+  createdAt: new Date().toISOString(),
 }));
 
-export default function MoitGrid({ onSelect, moitList = DEFAULT_MOITS, docCounts = {}, canManage = false, canDelete = false, onAddMoitClick, onDeleteMoit }: MoitGridProps) {
+export default function MoitGrid({
+  onSelect,
+  moitList = DEFAULT_MOITS,
+  docCounts = {},
+  canManage = false,
+  canDelete = false,
+  onAddMoitClick,
+  onDeleteMoit,
+  searchQuery = '',
+}: MoitGridProps) {
+  // Filter by search query if provided
+  const filteredList = moitList.filter(moit => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase().trim();
+    const nameMatch = moit.name.toLowerCase().includes(q);
+    const idMatch = moit.id.toLowerCase().includes(q);
+    const desc = (MOIT_DESCRIPTIONS[moit.id] || '').toLowerCase();
+    const descMatch = desc.includes(q);
+    return nameMatch || idMatch || descMatch;
+  });
+
+  if (filteredList.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center rounded-3xl p-8 border border-dashed" style={{ borderColor: 'var(--border-mid)', background: 'var(--bg-card)' }}>
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 text-slate-400 bg-slate-200/50 dark:bg-slate-800">
+          <Inbox size={32} />
+        </div>
+        <h3 className="font-bold text-base mb-1" style={{ color: 'var(--text)' }}>ไม่พบหมวดหมู่ MOIT ที่ตรงกับการค้นหา</h3>
+        <p className="text-xs text-slate-400 max-w-sm">
+          ลองค้นหาด้วยคำอื่น เช่น &ldquo;จัดซื้อจัดจ้าง&rdquo;, &ldquo;บุคลากร&rdquo;, หรือ &ldquo;MOIT 1&rdquo;
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
-      {moitList.map((moit, idx) => {
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {filteredList.map((moit, idx) => {
         const count = docCounts[moit.id] || 0;
         const hasDocs = count > 0;
+        const moitNumber = moit.id.replace(/\D/g, '') || String(idx + 1);
 
         return (
           <div
@@ -39,41 +83,55 @@ export default function MoitGrid({ onSelect, moitList = DEFAULT_MOITS, docCounts
             role="button"
             tabIndex={0}
             onClick={() => onSelect(moit.id)}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onSelect(moit.id); }}
-            className="group p-6 rounded-2xl transition-all duration-300 text-center flex flex-col items-center gap-4 relative overflow-hidden focus:outline-none hover:-translate-y-1 hover:scale-[1.02] cursor-pointer"
-            style={{ animationDelay: `${idx * 40}ms`, background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-mid)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 0 1px var(--brand-border)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; (e.currentTarget as HTMLElement).style.boxShadow = 'none'; }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') onSelect(moit.id);
+            }}
+            className="group relative flex flex-col justify-between p-5 sm:p-6 rounded-3xl transition-all duration-300 text-left cursor-pointer select-none overflow-hidden focus:outline-none hover:-translate-y-1.5 hover:shadow-xl hover:shadow-emerald-500/10 active:scale-[0.98] border"
+            style={{
+              background: 'var(--bg-surface)',
+              borderColor: 'var(--border)',
+            }}
+            onMouseEnter={(e) => {
+              const el = e.currentTarget as HTMLElement;
+              el.style.borderColor = hasDocs ? 'var(--brand)' : 'var(--border-mid)';
+            }}
+            onMouseLeave={(e) => {
+              const el = e.currentTarget as HTMLElement;
+              el.style.borderColor = 'var(--border)';
+            }}
           >
-            <div
-              className="p-5 rounded-2xl transition-all duration-300 transform group-hover:scale-110"
-              style={hasDocs
-                ? { background: 'var(--brand)', color: '#fff', border: '1px solid var(--brand-border)' }
-                : { background: 'var(--bg-card)', color: 'var(--text-muted)', border: '1px solid var(--border)' }
-              }
-            >
-              <div className="text-4xl group-hover:scale-110 transition-transform duration-300">
-                📋
-              </div>
-            </div>
+            {/* Ambient subtle glow when has documents */}
+            {hasDocs && (
+              <div
+                className="absolute -top-12 -right-12 w-32 h-32 rounded-full blur-2xl pointer-events-none opacity-20 transition-opacity group-hover:opacity-40"
+                style={{ background: 'var(--brand)' }}
+              />
+            )}
 
-            <div className="relative z-10 w-full flex flex-col items-center">
-              <h3 className="font-bold text-lg font-prompt mb-1" style={{ color: 'var(--text)' }}>{moit.name}</h3>
-              
-              <p 
-                className="text-[11px] leading-relaxed font-prompt mb-3 opacity-80 min-h-[44px] flex items-center justify-center line-clamp-3"
-                style={{ color: 'var(--text-muted)' }}
+            {/* Top Bar inside card: MOIT Index Badge & Actions */}
+            <div className="w-full flex items-center justify-between mb-4 relative z-10">
+              <span
+                className="px-3 py-1 rounded-xl text-xs font-extrabold font-prompt tracking-wider uppercase"
+                style={
+                  hasDocs
+                    ? {
+                        background: 'var(--brand-light)',
+                        color: 'var(--brand)',
+                        border: '1px solid var(--brand-border)',
+                      }
+                    : {
+                        background: 'var(--bg-card)',
+                        color: 'var(--text-muted)',
+                        border: '1px solid var(--border)',
+                      }
+                }
               >
-                {MOIT_DESCRIPTIONS[moit.id] || 'รายละเอียดตัวชี้วัด'}
-              </p>
+                {moit.name}
+              </span>
 
-              <div className="w-12 h-0.5 rounded-full mb-3" style={{ background: hasDocs ? 'var(--brand)' : 'var(--border)' }} />
-              
-              <p className="text-xs font-bold font-prompt" style={{ color: hasDocs ? 'var(--brand)' : 'var(--text-muted)' }}>
-                {count} รายการ
-              </p>
-              {canDelete && onDeleteMoit && (
-                <div className="mt-2">
+              <div className="flex items-center gap-1.5">
+                {/* Delete button (Admin) */}
+                {canDelete && onDeleteMoit && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -81,12 +139,90 @@ export default function MoitGrid({ onSelect, moitList = DEFAULT_MOITS, docCounts
                         onDeleteMoit(moit.id);
                       }
                     }}
-                    className="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-400 hover:bg-red-200 transition-colors"
+                    className="p-1.5 rounded-xl opacity-60 hover:opacity-100 hover:bg-rose-500/10 text-rose-500 transition-all"
+                    title={`ลบ ${moit.name}`}
                   >
-                    ลบ
+                    <Trash2 size={13} />
                   </button>
+                )}
+
+                <div
+                  className="w-7 h-7 rounded-xl flex items-center justify-center transition-all duration-300 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  style={{
+                    background: hasDocs ? 'var(--brand-light)' : 'var(--bg-card)',
+                    color: hasDocs ? 'var(--brand)' : 'var(--text-muted)',
+                  }}
+                >
+                  <ArrowUpRight size={14} />
                 </div>
-              )}
+              </div>
+            </div>
+
+            {/* Icon + Information */}
+            <div className="relative z-10 space-y-3 mb-4">
+              <div
+                className="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-xs group-hover:scale-105"
+                style={
+                  hasDocs
+                    ? {
+                        background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
+                        color: '#ffffff',
+                        boxShadow: '0 6px 14px -3px rgba(5, 150, 105, 0.35)',
+                      }
+                    : {
+                        background: 'var(--bg-card)',
+                        color: 'var(--text-muted)',
+                        border: '1px solid var(--border)',
+                      }
+                }
+              >
+                {hasDocs ? (
+                  <FileCheck2 size={24} strokeWidth={2} />
+                ) : (
+                  <FolderKanban size={24} strokeWidth={1.8} />
+                )}
+              </div>
+
+              <div>
+                <h3
+                  className="font-bold text-sm sm:text-base font-prompt line-clamp-2 leading-snug group-hover:text-[var(--brand)] transition-colors"
+                  style={{ color: 'var(--text)' }}
+                >
+                  {MOIT_DESCRIPTIONS[moit.id] || moit.name}
+                </h3>
+              </div>
+            </div>
+
+            {/* Bottom Status Pill */}
+            <div className="w-full pt-3 border-t relative z-10 flex items-center justify-between" style={{ borderColor: 'var(--border)' }}>
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-prompt transition-all"
+                style={
+                  hasDocs
+                    ? {
+                        background: 'var(--brand-light)',
+                        color: 'var(--brand)',
+                        border: '1px solid var(--brand-border)',
+                      }
+                    : {
+                        background: 'var(--bg-card)',
+                        color: 'var(--text-muted)',
+                        border: '1px solid var(--border)',
+                      }
+                }
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{
+                    background: hasDocs ? 'var(--brand)' : 'var(--text-muted)',
+                  }}
+                />
+                {count > 0 ? `${count} รายการ` : 'ยังไม่มีเอกสาร'}
+              </span>
+
+              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 group-hover:translate-x-1 transition-transform flex items-center gap-0.5">
+                เปิดดู &rarr;
+              </span>
             </div>
           </div>
         );
@@ -96,19 +232,34 @@ export default function MoitGrid({ onSelect, moitList = DEFAULT_MOITS, docCounts
       {canManage && onAddMoitClick && (
         <button
           onClick={onAddMoitClick}
-          className="group p-6 rounded-2xl transition-all duration-300 text-center flex flex-col items-center justify-center gap-4 relative overflow-hidden border-2 border-dashed border-opacity-50 hover:border-solid hover:scale-[1.02]"
-          style={{ background: 'var(--bg-card)', borderColor: 'var(--brand)', animationDelay: `${moitList.length * 40}ms` }}
+          className="group relative flex flex-col items-center justify-center p-6 rounded-3xl transition-all duration-300 text-center cursor-pointer min-h-[220px] border-2 border-dashed hover:scale-[1.02] active:scale-[0.98]"
+          style={{
+            background: 'var(--bg-card)',
+            borderColor: 'var(--brand-border)',
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor = 'var(--brand)';
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor = 'var(--brand-border)';
+          }}
         >
           <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 transform group-hover:scale-110"
-            style={{ background: 'var(--brand-light)', color: 'var(--brand)', border: '1px solid var(--brand-border)' }}
+            className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 shadow-xs"
+            style={{
+              background: 'var(--brand-light)',
+              color: 'var(--brand)',
+              border: '1px solid var(--brand-border)',
+            }}
           >
-            <div className="text-3xl">+</div>
+            <Plus size={22} strokeWidth={2.5} />
           </div>
-          <div>
-            <h3 className="font-bold text-lg font-prompt" style={{ color: 'var(--brand)' }}>เพิ่ม MOIT</h3>
-            <p className="text-xs font-prompt" style={{ color: 'var(--text-muted)' }}>สร้างหมวดหมู่ใหม่</p>
-          </div>
+          <span className="font-bold text-xs sm:text-sm font-prompt" style={{ color: 'var(--brand)' }}>
+            + เพิ่มหมวดหมู่ MOIT
+          </span>
+          <span className="text-[11px] font-prompt mt-1" style={{ color: 'var(--text-muted)' }}>
+            สร้างตัวชี้วัดใหม่สำหรับปีงบประมาณ
+          </span>
         </button>
       )}
     </div>

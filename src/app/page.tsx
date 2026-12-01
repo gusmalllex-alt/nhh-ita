@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Code } from 'lucide-react';
+import { Code, Sparkles, ShieldCheck } from 'lucide-react';
+import HeroBanner from '@/components/home/HeroBanner';
 import FilterSection from '@/components/home/FilterSection';
 import MoitGrid from '@/components/home/MoitGrid';
 import DocumentList from '@/components/home/DocumentList';
@@ -37,6 +38,7 @@ export default function Home() {
   const [moitList, setMoitList] = useState<{ id: string; name: string; createdAt: string }[]>([]);
   const [selectedMoit, setSelectedMoit] = useState<string | null>(null);
   const [selectedRoundTab, setSelectedRoundTab] = useState("All");
+  const [searchQuery, setSearchQuery] = useState('');
 
   // ตรวจสอบ role ของผู้ใช้
   const isSuperAdmin = user?.username === 'admin' || userRole === 'admin';
@@ -120,6 +122,16 @@ export default function Home() {
     });
     return counts;
   }, [items, selectedYear]);
+
+  const currentYearDocsCount = useMemo(() => {
+    return items.filter(item => item.fiscalYear === selectedYear).length;
+  }, [items, selectedYear]);
+
+  const activeMoitsCount = useMemo(() => {
+    return Object.values(moitCounts).filter(c => c > 0).length;
+  }, [moitCounts]);
+
+  const totalMoitsCount = moitList.length > 0 ? moitList.length : 22;
 
   // --- Logic การกรองรายการเอกสาร ---
   const filteredItems = useMemo(() => {
@@ -205,13 +217,25 @@ export default function Home() {
     setSelectedYear(newYear);
   };
 
-  const baseYears = ['2569', '2568']; // Removed 2566, 2567
+  const baseYears = ['2570', '2569', '2568'];
   const dbYears = items.map(i => String(i.fiscalYear));
   const availableYears = Array.from(new Set([...baseYears, ...customYears, ...dbYears])).sort().reverse();
 
   return (
     <main className="flex-1 flex flex-col w-full animate-in fade-in duration-500 pb-20" style={{ background: 'var(--bg)' }}>
-      <div className="container mx-auto px-4 mt-6">
+      <div className="container mx-auto px-4 mt-4 sm:mt-6 space-y-6">
+        
+        {/* ส่วนแบนเนอร์สรุปภาพรวม (แสดงเมื่ออยู่หน้ารวม) */}
+        {!selectedMoit && (
+          <HeroBanner
+            totalDocs={currentYearDocsCount}
+            activeMoits={activeMoitsCount}
+            totalMoits={totalMoitsCount}
+            selectedYear={selectedYear}
+            selectedRoundTab={selectedRoundTab}
+          />
+        )}
+
         {/* ส่วนตัวกรอง */}
         <FilterSection
           selectedYear={selectedYear}
@@ -233,57 +257,47 @@ export default function Home() {
           onRefresh={handleManualRefresh}
           availableYears={availableYears}
           onAddYear={handleAddYear}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
         />
 
         {/* ส่วนแสดงเนื้อหาหลัก */}
-        <div className="mt-4">
+        <div className="mt-2">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-32">
-              <div className="relative w-24 h-24 mb-6">
-                <svg className="animate-spin w-24 h-24" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="#e0f2fe" strokeWidth="8" />
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="#0ea5e9" strokeWidth="8" strokeLinecap="round" strokeDasharray="283" strokeDashoffset="75">
-                    <animate attributeName="stroke-dashoffset" from="283" to="0" dur="1.5s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx="50" cy="50" r="35" fill="none" stroke="#e0f2fe" strokeWidth="6" />
-                  <circle cx="50" cy="50" r="35" fill="none" stroke="#22c55e" strokeWidth="6" strokeLinecap="round" strokeDasharray="220" strokeDashoffset="110">
-                    <animate attributeName="stroke-dashoffset" from="220" to="0" dur="1.2s" repeatCount="indefinite" />
-                  </circle>
-                  <circle cx="50" cy="50" r="25" fill="none" stroke="#e0f2fe" strokeWidth="4" />
-                  <circle cx="50" cy="50" r="25" fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" strokeDasharray="157" strokeDashoffset="157">
-                    <animate attributeName="stroke-dashoffset" from="157" to="0" dur="0.9s" repeatCount="indefinite" />
-                  </circle>
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <svg className="w-8 h-8 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" strokeWidth="2">
-                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-                  </svg>
-                </div>
+            <div className="flex flex-col items-center justify-center py-28 text-center">
+              <div className="relative w-16 h-16 mb-5">
+                <div className="absolute inset-0 rounded-full border-4 border-emerald-500/20" />
+                <div className="absolute inset-0 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin" />
+                <div className="absolute inset-2.5 rounded-full border-3 border-teal-400/20" />
+                <div className="absolute inset-2.5 rounded-full border-3 border-teal-400 border-b-transparent animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.2s' }} />
               </div>
-              <p className="font-semibold text-xl text-slate-700 font-prompt mb-2">กำลังโหลดข้อมูลเอกสาร...</p>
-              <div className="flex gap-1">
-                <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                <div className="w-2 h-2 bg-amber-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-              </div>
+              <p className="font-bold text-base sm:text-lg font-prompt tracking-wide mb-1" style={{ color: 'var(--text)' }}>
+                กำลังเชื่อมต่อข้อมูลเอกสาร ITA...
+              </p>
+              <p className="text-xs text-slate-400 font-prompt">
+                โรงพยาบาลหนองหาน จังหวัดอุดรธานี
+              </p>
             </div>
           ) : !selectedMoit ? (
             /* แสดง Grid ของ MOIT 1-22 */
-            <div className="space-y-6">
-            <div className="flex items-center gap-3 mb-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div
-                  className="inline-flex items-center gap-3 rounded-2xl px-5 py-3"
-                  style={{ background: 'rgba(0,0,0,0.08)', border: '1px solid var(--brand-border)', backdropFilter: 'blur(8px)' }}
+                  className="inline-flex items-center gap-3 rounded-2xl px-4 py-2 shadow-2xs"
+                  style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', backdropFilter: 'blur(8px)' }}
                 >
                   <div
                     className="w-2.5 h-2.5 rounded-full"
                     style={{ background: 'var(--brand)', boxShadow: '0 0 8px 2px var(--brand-border)' }}
                   />
-                  <h2 className="text-xl font-semibold tracking-wide font-prompt" style={{ color: 'var(--text)' }}>
+                  <h2 className="text-base sm:text-lg font-bold tracking-tight font-prompt" style={{ color: 'var(--text)' }}>
                     หมวดหมู่ตัวชี้วัด
-                    <span className="ml-2 font-bold" style={{ color: 'var(--brand)' }}>(MOIT)</span>
+                    <span className="ml-1.5 font-bold" style={{ color: 'var(--brand)' }}>MOIT 1–{totalMoitsCount}</span>
                   </h2>
                 </div>
+                <span className="text-xs text-slate-400 font-prompt hidden sm:inline">
+                  คลิกที่การ์ดเพื่อดูเอกสารหลักฐานของแต่ละหมวด
+                </span>
               </div>
               <MoitGrid
                 moitList={moitList.length > 0 ? moitList : undefined}
@@ -293,37 +307,46 @@ export default function Home() {
                 canDelete={isSuperAdmin}
                 onAddMoitClick={handleAddMoit}
                 onDeleteMoit={handleDeleteMoit}
+                searchQuery={searchQuery}
               />
             </div>
           ) : (
             /* แสดงรายการเอกสารใน MOIT ที่เลือก */
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   <div
-                    className="inline-flex items-center gap-3 rounded-2xl px-5 py-3"
-                    style={{ background: 'rgba(0,0,0,0.08)', border: '1px solid var(--brand-border)', backdropFilter: 'blur(8px)' }}
+                    className="inline-flex items-center gap-3 rounded-2xl px-5 py-3 shadow-2xs flex-wrap"
+                    style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', backdropFilter: 'blur(8px)' }}
                   >
                     <div
                       className="w-2.5 h-2.5 rounded-full"
                       style={{ background: 'var(--brand)', boxShadow: '0 0 8px 2px var(--brand-border)' }}
                     />
-                    <h2 className="text-xl font-semibold tracking-wide font-prompt flex items-center gap-2" style={{ color: 'var(--text)' }}>
+                    <h2 className="text-xl font-bold tracking-wide font-prompt flex items-center gap-2" style={{ color: 'var(--text)' }}>
                       {selectedMoit}
-                      {MOIT_DESCRIPTIONS[selectedMoit] && (
-                        <span className="text-sm font-normal opacity-70 border-l pl-2 dark:border-white/20">
-                          {MOIT_DESCRIPTIONS[selectedMoit]}
-                        </span>
-                      )}
                     </h2>
+                    {MOIT_DESCRIPTIONS[selectedMoit] && (
+                      <span className="text-xs md:text-sm font-normal opacity-75 border-l pl-3 dark:border-white/20 line-clamp-1" style={{ color: 'var(--text-secondary)' }}>
+                        {MOIT_DESCRIPTIONS[selectedMoit]}
+                      </span>
+                    )}
                     <span
-                      className="px-3 py-1 rounded-lg text-sm font-bold"
+                      className="px-2.5 py-0.5 rounded-full text-xs font-bold font-prompt"
                       style={{ background: 'var(--brand-light)', border: '1px solid var(--brand-border)', color: 'var(--brand)' }}
                     >
                       {filteredItems.length} รายการ
                     </span>
                   </div>
                 </div>
+
+                <button
+                  onClick={() => setSelectedMoit(null)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold font-prompt transition-all active:scale-95 self-start sm:self-auto hover:opacity-80"
+                  style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
+                >
+                  ← กลับไปหน้ารวม MOIT
+                </button>
               </div>
 
               <DocumentList
@@ -401,6 +424,7 @@ export default function Home() {
         isOpen={showDocumentModal}
         editDoc={editingDoc}
         currentYear={selectedYear}
+        availableYears={availableYears}
         onClose={() => {
           setShowDocumentModal(false);
           setEditingDoc(null);

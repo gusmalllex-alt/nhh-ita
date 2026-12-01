@@ -38,7 +38,7 @@ export async function uploadFileToDrive(
 
     console.log('File uploaded successfully:', { fileId, webViewLink, webContentLink });
 
-    return webContentLink || webViewLink || fileId;
+    return webContentLink || webViewLink || fileId || null;
   } catch (error) {
     console.error('Error uploading file to Drive:', error);
     return null;

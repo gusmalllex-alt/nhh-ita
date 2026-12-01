@@ -1,48 +1,124 @@
 'use client';
 
 import React from 'react';
-import { ImagePlus } from 'lucide-react';
-import Image from 'next/image';
+import { Files, Layers, CheckCircle2, Calendar, ShieldCheck, Sparkles } from 'lucide-react';
 
 interface HeroBannerProps {
-  bannerUrl?: string;
-  isAdmin?: boolean;
+  totalDocs: number;
+  activeMoits: number;
+  totalMoits: number;
+  selectedYear: string;
+  selectedRoundTab: string;
+  onExploreClick?: () => void;
 }
 
-export default function HeroBanner({ bannerUrl, isAdmin = false }: HeroBannerProps) {
-  // Use default mockup banner if none provided
-  const displayUrl = bannerUrl || "https://img1.pic.in.th/images/moph-banner-ita.jpg"; 
+export default function HeroBanner({
+  totalDocs = 0,
+  activeMoits = 0,
+  totalMoits = 22,
+  selectedYear,
+  selectedRoundTab,
+  onExploreClick
+}: HeroBannerProps) {
+  const percentage = totalMoits > 0 ? Math.min(100, Math.round((activeMoits / totalMoits) * 100)) : 0;
 
   return (
-    <div className="w-full relative group border-b border-slate-200 shadow-sm flex justify-center bg-slate-100 overflow-hidden min-h-[120px] md:min-h-[200px]">
-      <div className="w-full max-w-[1280px] relative flex flex-col items-center">
-        {displayUrl ? (
-          <>
-            <img 
-              src={displayUrl} 
-              alt="Banner ITA" 
-              className="w-full h-auto object-cover block animate-in fade-in duration-1000"
-              onError={(e) => { 
-                const target = e.target as HTMLImageElement;
-                target.style.display = 'none'; 
-              }} 
-            />
-            
-            {isAdmin && (
-              <button className="absolute bottom-3 md:bottom-4 right-3 md:right-4 z-20 flex items-center gap-2 text-[10px] md:text-xs bg-black/60 hover:bg-black/90 backdrop-blur-md text-white px-3 py-1.5 md:px-4 md:py-2 rounded-full transition-all border border-white/20 shadow-lg opacity-70 hover:opacity-100 hover:scale-105 active:scale-95">
-                <ImagePlus size={14} className="md:w-4 md:h-4" /> 
-                <span className="hidden sm:inline">เปลี่ยนแบนเนอร์</span>
-              </button>
-            )}
-          </>
-        ) : (
-          /* Placeholder UI when absolutely no banner is found */
-          <div className="w-full py-16 flex items-center justify-center bg-gradient-to-r from-emerald-50 to-teal-50">
-             <div className="text-emerald-800/40 font-bold text-xl flex items-center gap-2">
-                NHH ITA PORTAL
-             </div>
+    <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl transition-all duration-300 border border-emerald-500/20"
+      style={{
+        background: 'linear-gradient(135deg, #064e3b 0%, #065f46 45%, #047857 100%)',
+      }}
+    >
+      {/* Decorative ambient blurred circles */}
+      <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
+      <div className="absolute right-1/4 -bottom-20 w-72 h-72 rounded-full bg-teal-300/15 blur-2xl pointer-events-none" />
+
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        {/* Left: Title & Subtitle */}
+        <div className="lg:col-span-7 space-y-3.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-medium text-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
+            <span>ระบบประเมินคุณธรรมและความโปร่งใส (MOPH ITA)</span>
           </div>
-        )}
+
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight font-prompt">
+            ศูนย์รวมข้อมูลและเอกสารหลักฐาน <br />
+            <span className="text-emerald-300">ITA โรงพยาบาลหนองหาน</span>
+          </h1>
+
+          <p className="text-emerald-100/85 text-xs sm:text-sm font-light max-w-xl leading-relaxed">
+            เปิดเผยข้อมูลสาธารณะและการดำเนินงานตามเกณฑ์การประเมิน MOIT 1–22 ประจำปีงบประมาณ {selectedYear} เพื่อความโปร่งใสและตรวจสอบได้ตามหลักธรรมาภิบาล
+          </p>
+
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs border border-white/15">
+              <Calendar size={13} className="text-emerald-300" />
+              <span>ปีงบประมาณ {selectedYear}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs border border-white/15">
+              <ShieldCheck size={13} className="text-emerald-300" />
+              <span>รอบการประเมิน: {selectedRoundTab === 'All' ? 'ทุกรอบการประเมิน' : selectedRoundTab}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Quick KPI Stat Cards */}
+        <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
+          
+          {/* Card 1: Total Docs */}
+          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between text-emerald-200 text-xs font-medium">
+              <span>เอกสารเผยแพร่แล้ว</span>
+              <Files size={15} className="text-emerald-300" />
+            </div>
+            <div className="flex items-baseline gap-1 mt-2">
+              <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{totalDocs}</span>
+              <span className="text-xs text-emerald-200 font-medium">ฉบับ</span>
+            </div>
+            <div className="w-full bg-white/20 rounded-full h-1.5 mt-2.5 overflow-hidden">
+              <div
+                className="bg-emerald-300 h-full rounded-full transition-all duration-700"
+                style={{ width: `${Math.min(100, Math.max(10, totalDocs * 2))}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Card 2: Active MOITs */}
+          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm transition-transform hover:-translate-y-0.5">
+            <div className="flex items-center justify-between text-emerald-200 text-xs font-medium">
+              <span>MOIT ที่มีข้อมูล</span>
+              <Layers size={15} className="text-emerald-300" />
+            </div>
+            <div className="flex items-baseline gap-1 mt-2">
+              <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{activeMoits}</span>
+              <span className="text-xs text-emerald-200 font-medium">/ {totalMoits} หมวด</span>
+            </div>
+            <div className="w-full bg-white/20 rounded-full h-1.5 mt-2.5 overflow-hidden">
+              <div
+                className="bg-amber-300 h-full rounded-full transition-all duration-700"
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Card 3: Completion Status Progress */}
+          <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm col-span-2 flex items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 size={14} className="text-emerald-300" />
+                <span className="text-xs font-semibold text-white">ความครอบคลุมตัวชี้วัด</span>
+              </div>
+              <p className="text-[11px] text-emerald-100/80">
+                {activeMoits >= totalMoits ? 'ข้อมูลครบถ้วนทุกหมวดหมู่' : `พร้อมเผยแพร่แล้ว ${percentage}% ของตัวชี้วัดทั้งหมด`}
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <span className="text-xl sm:text-2xl font-black text-emerald-300">{percentage}%</span>
+            </div>
+          </div>
+
+        </div>
+
       </div>
     </div>
   );

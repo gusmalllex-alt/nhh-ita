@@ -31,7 +31,7 @@ export default function DocumentModal({
   onUploadSuccess,
   editDoc = null,
   currentYear,
-  availableYears = ['2569', '2568']
+  availableYears = ['2570', '2569', '2568']
 }: DocumentModalProps) {
   const isEditMode = !!editDoc;
 
@@ -399,9 +399,12 @@ export default function DocumentModal({
                           className={selectClass}
                           style={selectStyle}
                         >
-                          {availableYears.map((y) => (
-                            <option key={y} value={y} style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}>{y}</option>
-                          ))}
+                          {Array.from(new Set([...(availableYears.length > 0 ? availableYears : YEAR_OPTIONS), year].filter(Boolean)))
+                            .sort()
+                            .reverse()
+                            .map((y) => (
+                              <option key={y} value={y} style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}>{y}</option>
+                            ))}
                         </select>
                       </div>
                       <div>
