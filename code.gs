@@ -696,6 +696,44 @@ function providerIdLogin(data) {
   }
 }
 
+function checkHealthIdConfig(env) {
+  const cfg = getProviderConfig_(env || "prd");
+  const pkRes = UrlFetchApp.fetch(cfg.healthIdUrl + "/api/v1/oauth/public-key", {
+    method: "get",
+    headers: {
+      "Content-Type": "application/json",
+      "client-id": cfg.healthClientId,
+      "secret-key": cfg.healthSecretKey,
+    },
+    muteHttpExceptions: true,
+  });
+
+  const dummyBody = [
+    "grant_type=authorization_code",
+    "code=test_dummy",
+    "redirect_uri=" + encodeURIComponent("https://gusmalllex-alt.github.io/nhh-ita/"),
+    "client_id=" + encodeURIComponent(cfg.healthClientId),
+    "client_secret=" + encodeURIComponent(cfg.healthSecretKey),
+  ].join("&");
+
+  const tokenRes = UrlFetchApp.fetch(cfg.healthIdUrl + "/api/v1/token", {
+    method: "post",
+    contentType: "application/x-www-form-urlencoded",
+    payload: dummyBody,
+    muteHttpExceptions: true,
+  });
+
+  return {
+    env: cfg.env,
+    healthClientId: cfg.healthClientId,
+    healthSecretLength: cfg.healthSecretKey.length,
+    providerSecretLength: cfg.providerSecretKey.length,
+    publicKeyStatus: pkRes.getResponseCode(),
+    tokenDummyStatus: tokenRes.getResponseCode(),
+    tokenDummyResponse: tokenRes.getContentText(),
+  };
+}
+
 // --- CORS Support for Next.js Integration ---
 
 function doPost(e) {
@@ -780,6 +818,9 @@ function doGet(e) {
       break;
     case 'getBanner':
       result = { data: getBanner() };
+      break;
+    case 'checkHealthIdConfig':
+      result = checkHealthIdConfig(e.parameter.env);
       break;
     default:
       result = { data: [] };
