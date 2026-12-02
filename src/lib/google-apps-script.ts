@@ -1,7 +1,7 @@
 // Google Apps Script Service Integration
 // This service connects to your Google Apps Script for document and user management
 
-const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbzXODRrgu567naK-KOfdQakrOzUz3XAMntsWQWTqQawTCdbarXox9kpcoP7jxe8HrBT0w/exec';
+const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbzSV9MnBfP7cji7eNmrvd5Xd8r478Wrdl3AlZ849lGFAkBVbkNSdP-oCiUN39KGYTcPNg/exec';
 
 export interface Document {
   id: number;

@@ -511,6 +511,22 @@ function getProviderConfig_(env) {
   };
 }
 
+function fetchWithRetry_(url, options, maxRetries) {
+  const retries = typeof maxRetries === "number" ? maxRetries : 2;
+  let lastError = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return UrlFetchApp.fetch(url, options);
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        Utilities.sleep(1200);
+      }
+    }
+  }
+  throw lastError;
+}
+
 function providerIdLogin(data) {
   try {
     const code = data && data.code ? String(data.code).trim() : "";
@@ -538,12 +554,12 @@ function providerIdLogin(data) {
       "client_secret=" + encodeURIComponent(cfg.healthSecretKey),
     ].join("&");
 
-    const healthTokenRes = UrlFetchApp.fetch(cfg.healthIdUrl + "/api/v1/token", {
+    const healthTokenRes = fetchWithRetry_(cfg.healthIdUrl + "/api/v1/token", {
       method: "post",
       contentType: "application/x-www-form-urlencoded",
       payload: formBody,
       muteHttpExceptions: true,
-    });
+    }, 2);
 
     const healthStatus = healthTokenRes.getResponseCode();
     const healthRaw = healthTokenRes.getContentText() || "{}";
@@ -559,7 +575,7 @@ function providerIdLogin(data) {
     }
 
     // Step 2: Exchange Health ID access_token for Provider ID access_token
-    const providerTokenRes = UrlFetchApp.fetch(cfg.providerUrl + "/api/v1/services/token", {
+    const providerTokenRes = fetchWithRetry_(cfg.providerUrl + "/api/v1/services/token", {
       method: "post",
       contentType: "application/json",
       payload: JSON.stringify({
@@ -569,7 +585,7 @@ function providerIdLogin(data) {
         token: healthAccessToken,
       }),
       muteHttpExceptions: true,
-    });
+    }, 2);
 
     const providerTokenStatus = providerTokenRes.getResponseCode();
     const providerTokenJson = JSON.parse(providerTokenRes.getContentText() || "{}");
@@ -587,7 +603,7 @@ function providerIdLogin(data) {
     }
 
     // Step 3: Fetch Provider ID Profile & Organizations
-    const profileRes = UrlFetchApp.fetch(
+    const profileRes = fetchWithRetry_(
       cfg.providerUrl + "/api/v1/services/profile?moph_idp_permission=1&position_type=1",
       {
         method: "get",
@@ -598,7 +614,8 @@ function providerIdLogin(data) {
           "secret-key": cfg.providerSecretKey,
         },
         muteHttpExceptions: true,
-      }
+      },
+      2
     );
 
     const profileStatus = profileRes.getResponseCode();
@@ -692,7 +709,14 @@ function providerIdLogin(data) {
       },
     };
   } catch (e) {
-    return { status: "error", message: "เกิดข้อผิดพลาดในการเชื่อมต่อ Provider ID: " + e.toString() };
+    const msg = e ? e.toString() : "";
+    if (msg.indexOf("ที่อยู่ไม่สามารถใช้ได้") !== -1 || msg.indexOf("Address unavailable") !== -1) {
+      return {
+        status: "error",
+        message: "เซิร์ฟเวอร์ MOPH Provider ID ไม่ตอบสนองชั่วคราว กรุณารอสักครู่แล้วกดเข้าสู่ระบบใหม่อีกครั้ง",
+      };
+    }
+    return { status: "error", message: "เกิดข้อผิดพลาดในการเชื่อมต่อ Provider ID: " + msg };
   }
 }
 

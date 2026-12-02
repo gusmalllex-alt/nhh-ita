@@ -29,7 +29,7 @@ This guide explains how to deploy and integrate the Google Apps Script with your
 
 Add to your `.env.local` file:
 ```
-NEXT_PUBLIC_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbzXODRrgu567naK-KOfdQakrOzUz3XAMntsWQWTqQawTCdbarXox9kpcoP7jxe8HrBT0w/exec
+NEXT_PUBLIC_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbzSV9MnBfP7cji7eNmrvd5Xd8r478Wrdl3AlZ849lGFAkBVbkNSdP-oCiUN39KGYTcPNg/exec
 ```
 
 ## Step 4: Test Integration
@@ -49,7 +49,7 @@ NEXT_PUBLIC_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbzXODRrgu567
 
 ## Google Resources Used
 
-- **Google Apps Script**: https://script.google.com/macros/s/AKfycbzXODRrgu567naK-KOfdQakrOzUz3XAMntsWQWTqQawTCdbarXox9kpcoP7jxe8HrBT0w/exec
+- **Google Apps Script**: https://script.google.com/macros/s/AKfycbzSV9MnBfP7cji7eNmrvd5Xd8r478Wrdl3AlZ849lGFAkBVbkNSdP-oCiUN39KGYTcPNg/exec
 - **Drive Folder**: https://drive.google.com/drive/folders/1iwoIgf0Oqp1aHsUHiveOyrJ-MCkaEgpK
 - **Google Sheet**: https://docs.google.com/spreadsheets/d/15B6cT2IYQn-RFTimgWnZK_1gcK7IO9hnWa18kqooL-U/edit?gid=0#gid=0
 - **Sheet Names**: 
