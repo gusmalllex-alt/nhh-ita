@@ -33,7 +33,7 @@ type CredentialMode = 'login' | 'register';
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalProps) {
   const { oauthError, clearOAuthError } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<AuthTab>('provider');
+  const [activeTab, setActiveTab] = useState<AuthTab>(oauthError ? 'provider' : 'credentials');
   const [credMode, setCredMode] = useState<CredentialMode>('login');
 
   const [identifier, setIdentifier] = useState('');
@@ -202,6 +202,24 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
             >
               <button
                 type="button"
+                onClick={() => switchTab('credentials')}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold font-prompt transition-all cursor-pointer"
+                style={
+                  activeTab === 'credentials'
+                    ? {
+                        background: 'var(--bg-surface)',
+                        color: 'var(--brand)',
+                        border: '1px solid var(--brand-border)',
+                        boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
+                      }
+                    : { color: 'var(--text-muted)', border: '1px solid transparent' }
+                }
+              >
+                <UserIcon size={15} />
+                <span>บัญชีผู้ใช้</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => switchTab('provider')}
                 className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold font-prompt transition-all cursor-pointer"
                 style={
@@ -217,24 +235,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
               >
                 <ShieldCheck size={15} />
                 <span>Provider ID</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => switchTab('credentials')}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold font-prompt transition-all cursor-pointer"
-                style={
-                  activeTab === 'credentials'
-                    ? {
-                        background: 'var(--bg-surface)',
-                        color: 'var(--brand)',
-                        border: '1px solid var(--brand-border)',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-                      }
-                    : { color: 'var(--text-muted)', border: '1px solid transparent' }
-                }
-              >
-                <UserIcon size={15} />
-                <span>บัญชีผู้ใช้เดิม</span>
               </button>
             </div>
 
