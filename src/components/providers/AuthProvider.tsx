@@ -185,6 +185,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             <p className="text-xs font-prompt mt-1.5" style={{ color: 'var(--text-muted)' }}>
               ตรวจสอบสิทธิ์เจ้าหน้าที่โรงพยาบาลหนองหาน (11018)...
             </p>
+            <button
+              type="button"
+              onClick={() => {
+                setOauthProcessing(false);
+                setOauthError('ยกเลิกการตรวจสอบสิทธิ์ กรุณาลองเข้าสู่ระบบใหม่อีกครั้ง');
+                setShowAuthModal(true);
+              }}
+              className="mt-5 px-4 py-2 rounded-xl text-xs font-semibold font-prompt transition-all cursor-pointer hover:opacity-80"
+              style={{
+                background: 'var(--bg-card)',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--border-mid)',
+              }}
+            >
+              ยกเลิก
+            </button>
           </div>
         </div>
       )}

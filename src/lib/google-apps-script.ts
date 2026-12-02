@@ -1,7 +1,7 @@
 // Google Apps Script Service Integration
 // This service connects to your Google Apps Script for document and user management
 
-const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbzSV9MnBfP7cji7eNmrvd5Xd8r478Wrdl3AlZ849lGFAkBVbkNSdP-oCiUN39KGYTcPNg/exec';
+const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbwc05lmkIonWVlNAVQtVMm5jZve5dvuM6U8laM196a-61mWkWpU7CIXj93C_vT7KYuRug/exec';
 
 export interface Document {
   id: number;
@@ -54,7 +54,9 @@ export interface UserData {
 
 // Call Google Apps Script function with CORS enabled
 // This requires deploying the script as a Web App with "Anyone" access
-async function callScriptWithCORS(functionName: string, data: unknown = {}) {
+async function callScriptWithCORS(functionName: string, data: unknown = {}, timeoutMs = 35000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort('Timeout'), timeoutMs);
   try {
     const response = await fetch(`${SCRIPT_URL}?function=${functionName}`, {
       method: 'POST',
@@ -62,13 +64,22 @@ async function callScriptWithCORS(functionName: string, data: unknown = {}) {
         'Content-Type': 'text/plain',
       },
       body: JSON.stringify({ function: functionName, ...(data as Record<string, unknown>) }),
+      signal: controller.signal,
     });
+    clearTimeout(timeoutId);
 
     const result = await response.json();
     return result;
   } catch (error) {
+    clearTimeout(timeoutId);
     console.error(`Error calling ${functionName}:`, error);
-    return { status: 'error', message: String(error) };
+    const isAbort = error instanceof Error && error.name === 'AbortError';
+    return {
+      status: 'error',
+      message: isAbort || String(error).includes('Timeout')
+        ? 'การเชื่อมต่อใช้เวลานานเกินไป เซิร์ฟเวอร์อาจตอบสนองช้า กรุณาลองใหม่อีกครั้ง'
+        : String(error),
+    };
   }
 }
 

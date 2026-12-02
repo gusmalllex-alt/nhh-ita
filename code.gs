@@ -512,7 +512,7 @@ function getProviderConfig_(env) {
 }
 
 function fetchWithRetry_(url, options, maxRetries) {
-  const retries = typeof maxRetries === "number" ? maxRetries : 2;
+  const retries = typeof maxRetries === "number" ? maxRetries : 1;
   let lastError = null;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -520,7 +520,7 @@ function fetchWithRetry_(url, options, maxRetries) {
     } catch (err) {
       lastError = err;
       if (attempt < retries) {
-        Utilities.sleep(1200);
+        Utilities.sleep(500);
       }
     }
   }
@@ -559,7 +559,7 @@ function providerIdLogin(data) {
       contentType: "application/x-www-form-urlencoded",
       payload: formBody,
       muteHttpExceptions: true,
-    }, 2);
+    }, 1);
 
     const healthStatus = healthTokenRes.getResponseCode();
     const healthRaw = healthTokenRes.getContentText() || "{}";
@@ -585,7 +585,7 @@ function providerIdLogin(data) {
         token: healthAccessToken,
       }),
       muteHttpExceptions: true,
-    }, 2);
+    }, 1);
 
     const providerTokenStatus = providerTokenRes.getResponseCode();
     const providerTokenJson = JSON.parse(providerTokenRes.getContentText() || "{}");
@@ -615,7 +615,7 @@ function providerIdLogin(data) {
         },
         muteHttpExceptions: true,
       },
-      2
+      1
     );
 
     const profileStatus = profileRes.getResponseCode();
