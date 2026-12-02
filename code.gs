@@ -604,7 +604,7 @@ function providerIdLogin(data) {
 
     // Step 3: Fetch Provider ID Profile & Organizations
     const profileRes = fetchWithRetry_(
-      cfg.providerUrl + "/api/v1/services/profile?moph_idp_permission=1&position_type=1",
+      cfg.providerUrl + "/api/v1/services/profile?position_type=1",
       {
         method: "get",
         headers: {

@@ -183,7 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               กำลังตรวจสอบ Provider ID
             </h3>
             <p className="text-xs font-prompt mt-1.5" style={{ color: 'var(--text-muted)' }}>
-              ตรวจสอบสิทธิ์เจ้าหน้าที่โรงพยาบาลหนองหาน (11018)...
+              ตรวจสอบสิทธิ์เจ้าหน้าที่โรงพยาบาลหนองหาน (อาจใช้เวลา 15–45 วินาที)...
             </p>
             <button
               type="button"

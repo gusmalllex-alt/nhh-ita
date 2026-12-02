@@ -1,7 +1,7 @@
 // Google Apps Script Service Integration
 // This service connects to your Google Apps Script for document and user management
 
-const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbwc05lmkIonWVlNAVQtVMm5jZve5dvuM6U8laM196a-61mWkWpU7CIXj93C_vT7KYuRug/exec';
+const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxssW5jpXhAOWFjaiua5JEFqAcHXIOby-rTc8dCOIzz_s2emxq7xyrOozFw6c6O5gwqdQ/exec';
 
 export interface Document {
   id: number;
@@ -224,11 +224,15 @@ export async function loginWithProviderId(
   redirectUri: string,
   env: 'prd' | 'uat' = 'prd'
 ): Promise<{ success: boolean; user?: User; message?: string }> {
-  const result = await callScriptWithCORS('providerIdLogin', {
-    code,
-    redirect_uri: redirectUri,
-    env,
-  });
+  const result = await callScriptWithCORS(
+    'providerIdLogin',
+    {
+      code,
+      redirect_uri: redirectUri,
+      env,
+    },
+    90000
+  );
 
   if (result && result.status === 'success' && result.user) {
     return { success: true, user: result.user as User };
