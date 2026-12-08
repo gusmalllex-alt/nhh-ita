@@ -14,6 +14,9 @@ interface DocumentModalProps {
   editDoc?: GASDocument | null;
   currentYear?: string;
   availableYears?: string[];
+  defaultMoit?: string;
+  defaultQuarter?: string;
+  defaultTitle?: string;
 }
 
 interface FilePreview {
@@ -32,7 +35,10 @@ export default function DocumentModal({
   onUploadSuccess,
   editDoc = null,
   currentYear,
-  availableYears = ['2570', '2569', '2568']
+  availableYears = ['2570', '2569', '2568'],
+  defaultMoit,
+  defaultQuarter,
+  defaultTitle,
 }: DocumentModalProps) {
   const isEditMode = !!editDoc;
 
@@ -63,17 +69,17 @@ export default function DocumentModal({
       setProgress(0);
     } else {
       setFilePreview(null);
-      setTitle('');
+      setTitle(defaultTitle ?? '');
       setDescription('');
-      setMoit('MOIT 1');
+      setMoit(defaultMoit ?? 'MOIT 1');
       setYear(currentYear || getCurrentFiscalYear().toString());
-      setQuarter('6 เดือน');
+      setQuarter(defaultQuarter ?? '6 เดือน');
       setError(null);
       setSuccess(false);
       setProgress(0);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editDoc, isOpen, currentYear]);
+  }, [editDoc, isOpen, currentYear, defaultMoit, defaultQuarter, defaultTitle]);
 
   const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -426,15 +432,18 @@ export default function DocumentModal({
                       </div>
                     </div>
 
-                    {/* MOPH ITA 2027 Criteria Hint & Topic Quick-Pick */}
+                    {/* MOPH ITA 2027 Criteria Hint & Sub-Item Selector */}
                     {(() => {
                       const criterion = getMoitCriterion(moit, year);
                       if (!criterion) return null;
                       const isRound12OnlyMismatch = quarter === '12 เดือน' && criterion.roundMode === 'round6';
-                      const topics = quarter === '12 เดือน' ? criterion.round12Topics : criterion.round6Topics;
+                      const subItems = quarter === '12 เดือน' ? criterion.round12SubItems : criterion.round6SubItems;
+                      const matchedSubValue =
+                        subItems.find((s) => title.trim().startsWith(s.code))?.code || '';
+
                       return (
                         <div
-                          className="rounded-xl p-3 space-y-2 text-xs font-prompt"
+                          className="rounded-xl p-3 space-y-2.5 text-xs font-prompt"
                           style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
                         >
                           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -446,28 +455,35 @@ export default function DocumentModal({
                             <p className="text-amber-600 dark:text-amber-400 font-medium">
                               หมายเหตุ: ตัวชี้วัดนี้ประเมินเฉพาะรอบ 6 เดือนเท่านั้น (ไม่มีการประเมินในรอบ 12 เดือน)
                             </p>
-                          ) : topics.length > 0 ? (
+                          ) : subItems.length > 0 ? (
                             <div className="space-y-1.5">
-                              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                                หัวข้อประเมิน ({quarter}) — คลิกเพื่อใช้เป็นชื่อเอกสาร:
-                              </p>
-                              <div className="flex flex-col gap-1">
-                                {topics.map((topic, idx) => (
-                                  <button
-                                    key={idx}
-                                    type="button"
-                                    onClick={() => setTitle(topic)}
-                                    className="text-left px-2.5 py-1.5 rounded-lg text-[11px] leading-snug transition-colors hover:opacity-90 cursor-pointer"
-                                    style={{
-                                      background: 'var(--bg-surface)',
-                                      color: 'var(--text-secondary)',
-                                      border: '1px solid var(--border)',
-                                    }}
+                              <label className="block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                                เลือกหัวข้อย่อย / ลำดับไฟล์ ({quarter})
+                              </label>
+                              <select
+                                value={matchedSubValue}
+                                onChange={(e) => {
+                                  const selected = subItems.find((s) => s.code === e.target.value);
+                                  if (selected) {
+                                    setTitle(`${selected.code} ${selected.label}`);
+                                  }
+                                }}
+                                className={selectClass}
+                                style={selectStyle}
+                              >
+                                <option value="" style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}>
+                                  -- เลือกลำดับไฟล์ (เช่น 1.1, 1.2, 2.1) --
+                                </option>
+                                {subItems.map((sub) => (
+                                  <option
+                                    key={sub.code}
+                                    value={sub.code}
+                                    style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}
                                   >
-                                    {topic}
-                                  </button>
+                                    {sub.code} {sub.label}
+                                  </option>
                                 ))}
-                              </div>
+                              </select>
                             </div>
                           ) : null}
                         </div>
