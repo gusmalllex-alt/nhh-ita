@@ -395,7 +395,7 @@ export default function Home() {
                 </button>
               </div>
 
-              {selectedCriterion && (
+              {user && selectedCriterion && (
                 <div
                   className="rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xs"
                   style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
