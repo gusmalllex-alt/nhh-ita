@@ -331,15 +331,37 @@ const RAW_CRITERIA: Record<string, RawCriterion> = {
   },
 };
 
+const PUBLISH_FORM_LABEL = 'แบบฟอร์มเผยแพร่ข้อมูลต่อสาธารณะผ่านเว็บไซต์ของหน่วยงาน';
+
+function withPublishForm(subItems: MoitSubItem[]): MoitSubItem[] {
+  if (subItems.length === 0) return [];
+  const lastCode = subItems[subItems.length - 1].code;
+  const parts = lastCode.split('.').map((n) => parseInt(n, 10));
+  const nextCode =
+    parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])
+      ? parts[0] === 1
+        ? `1.${parts[1] + 1}`
+        : `${parts[0] + 1}.1`
+      : `${subItems.length + 1}.1`;
+
+  return [...subItems, { code: nextCode, label: PUBLISH_FORM_LABEL }];
+}
+
 export const MOIT_CRITERIA: Record<string, MoitCriterion> = Object.fromEntries(
-  Object.entries(RAW_CRITERIA).map(([id, item]) => [
-    id,
-    {
-      ...item,
-      round6Topics: item.round6SubItems.map((s) => `${s.code} ${s.label}`),
-      round12Topics: item.round12SubItems.map((s) => `${s.code} ${s.label}`),
-    },
-  ])
+  Object.entries(RAW_CRITERIA).map(([id, item]) => {
+    const round6SubItems = withPublishForm(item.round6SubItems);
+    const round12SubItems = withPublishForm(item.round12SubItems);
+    return [
+      id,
+      {
+        ...item,
+        round6SubItems,
+        round12SubItems,
+        round6Topics: round6SubItems.map((s) => `${s.code} ${s.label}`),
+        round12Topics: round12SubItems.map((s) => `${s.code} ${s.label}`),
+      },
+    ];
+  })
 );
 
 export const MOIT_DESCRIPTIONS: Record<string, string> = Object.fromEntries(
