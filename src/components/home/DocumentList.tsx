@@ -19,6 +19,7 @@ import {
   Table2
 } from 'lucide-react';
 import { deleteDocument, type Document as GASDocument } from '@/lib/google-apps-script';
+import { compareByLeadingNumber } from '@/lib/moit-data';
 import { sanitizeExternalUrl } from '@/lib/security';
 
 interface DocumentListProps {
@@ -35,27 +36,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50];
  * Example order: 1, 1.1, 1.2, 2, 2.1, 2.2, 3, 3.1, 4.1
  */
 function naturalTitleSort(a: GASDocument, b: GASDocument): number {
-  const toSegments = (str: string): (number | string)[] =>
-    str
-      .split(/(\d+(?:\.\d+)*)/)
-      .filter(Boolean)
-      .map((s) => (/^\d+(\.\d+)*$/.test(s) ? parseFloat(s) : s.toLowerCase()));
-
-  const segsA = toSegments(String(a.title ?? ''));
-  const segsB = toSegments(String(b.title ?? ''));
-  const len = Math.min(segsA.length, segsB.length);
-
-  for (let i = 0; i < len; i++) {
-    const sa = segsA[i];
-    const sb = segsB[i];
-    if (typeof sa === 'number' && typeof sb === 'number') {
-      if (sa !== sb) return sa - sb;
-    } else {
-      const cmp = String(sa).localeCompare(String(sb), 'th', { numeric: true });
-      if (cmp !== 0) return cmp;
-    }
-  }
-  return segsA.length - segsB.length;
+  return compareByLeadingNumber(String(a.title ?? ''), String(b.title ?? ''));
 }
 
 /**

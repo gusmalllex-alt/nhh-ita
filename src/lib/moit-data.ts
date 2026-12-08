@@ -364,17 +364,77 @@ export function isMoitActiveForYear(moitId: string, fiscalYear?: string | number
 
 /**
  * Checks whether a document title belongs to a specific sub-item (e.g. 1.1, 1.2, 2.1).
+ * Supports titles with or without a space after the leading code (e.g. "1.3แบบฟอร์ม...").
  */
 export function matchDocumentToSubItem(docTitle: string, subItem: MoitSubItem): boolean {
   const normalizedTitle = String(docTitle ?? '').trim();
   if (!normalizedTitle) return false;
   const escapedCode = subItem.code.replace(/\./g, '\\.');
-  const codeRegex = new RegExp(`(?:^|\\s|\\[|\\()${escapedCode}(?=\\s|\\]|\\)|:|-|$)`);
+  const codeRegex = new RegExp(`(?:^|\\s|\\[|\\()${escapedCode}(?!\\d|\\.)`);
   if (codeRegex.test(normalizedTitle)) return true;
 
   // Fallback: match significant label prefix if uploaded without numeric prefix
   const shortLabel = subItem.label.slice(0, 24).trim();
   return shortLabel.length >= 8 && normalizedTitle.includes(shortLabel);
+}
+
+/**
+ * Extracts a leading dotted number code from a document title (e.g. "1.3" from "1.3แบบฟอร์ม...").
+ */
+export function extractLeadingCode(title: string): string | null {
+  const match = String(title ?? '').trim().match(/^(\d+(?:\.\d+)*)(?!\d|\.)/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Compares two strings using natural dotted-number ordering
+ * (e.g. 1 < 1.1 < 1.2 < 1.3 < 1.10 < 2 < 2.1).
+ */
+export function compareByLeadingNumber(aStr: string, bStr: string): number {
+  const splitSegments = (str: string): string[] =>
+    String(str ?? '')
+      .trim()
+      .split(/(\d+(?:\.\d+)*)/)
+      .filter(Boolean);
+
+  const isDottedNum = (seg: string) => /^\d+(?:\.\d+)*$/.test(seg);
+
+  const compareDotted = (aNum: string, bNum: string): number => {
+    const partsA = aNum.split('.').map((n) => parseInt(n, 10));
+    const partsB = bNum.split('.').map((n) => parseInt(n, 10));
+    const maxLen = Math.max(partsA.length, partsB.length);
+    for (let i = 0; i < maxLen; i++) {
+      const va = partsA[i];
+      const vb = partsB[i];
+      if (va === undefined) return -1;
+      if (vb === undefined) return 1;
+      if (va !== vb) return va - vb;
+    }
+    return 0;
+  };
+
+  const segsA = splitSegments(aStr);
+  const segsB = splitSegments(bStr);
+  const len = Math.min(segsA.length, segsB.length);
+
+  for (let i = 0; i < len; i++) {
+    const sa = segsA[i];
+    const sb = segsB[i];
+    const aIsNum = isDottedNum(sa);
+    const bIsNum = isDottedNum(sb);
+
+    if (aIsNum && bIsNum) {
+      const cmp = compareDotted(sa, sb);
+      if (cmp !== 0) return cmp;
+    } else if (aIsNum !== bIsNum) {
+      return aIsNum ? -1 : 1;
+    } else {
+      const cmp = sa.toLowerCase().localeCompare(sb.toLowerCase(), 'th', { numeric: true });
+      if (cmp !== 0) return cmp;
+    }
+  }
+
+  return segsA.length - segsB.length;
 }
 
 /**

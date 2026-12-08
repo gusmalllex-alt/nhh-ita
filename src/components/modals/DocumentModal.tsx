@@ -439,7 +439,7 @@ export default function DocumentModal({
                       const isRound12OnlyMismatch = quarter === '12 เดือน' && criterion.roundMode === 'round6';
                       const subItems = quarter === '12 เดือน' ? criterion.round12SubItems : criterion.round6SubItems;
                       const matchedSubValue =
-                        subItems.find((s) => title.trim().startsWith(s.code))?.code || '';
+                        subItems.find((s) => title.trim().startsWith(s.code))?.code || '__custom__';
 
                       return (
                         <div
@@ -458,11 +458,17 @@ export default function DocumentModal({
                           ) : subItems.length > 0 ? (
                             <div className="space-y-1.5">
                               <label className="block text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                                เลือกหัวข้อย่อย / ลำดับไฟล์ ({quarter})
+                                เลือกหัวข้อย่อย / ลำดับไฟล์ ({quarter}) หรือกำหนดเอง
                               </label>
                               <select
                                 value={matchedSubValue}
                                 onChange={(e) => {
+                                  if (e.target.value === '__custom__') {
+                                    if (subItems.some((s) => title.trim().startsWith(s.code))) {
+                                      setTitle('');
+                                    }
+                                    return;
+                                  }
                                   const selected = subItems.find((s) => s.code === e.target.value);
                                   if (selected) {
                                     setTitle(`${selected.code} ${selected.label}`);
@@ -471,8 +477,8 @@ export default function DocumentModal({
                                 className={selectClass}
                                 style={selectStyle}
                               >
-                                <option value="" style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}>
-                                  -- เลือกลำดับไฟล์ (เช่น 1.1, 1.2, 2.1) --
+                                <option value="__custom__" style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}>
+                                  + เพิ่มเอกสารเอง (พิมพ์เลขนำหน้า เช่น 1.3, 1.4, 2.1 ในช่องชื่อเอกสาร)
                                 </option>
                                 {subItems.map((sub) => (
                                   <option
@@ -484,6 +490,9 @@ export default function DocumentModal({
                                   </option>
                                 ))}
                               </select>
+                              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                                ระบบจะจัดเรียงเอกสารตามเลขนำหน้า (เช่น 1.1, 1.2, 1.3, 2.1) ให้อัตโนมัติ
+                              </p>
                             </div>
                           ) : null}
                         </div>

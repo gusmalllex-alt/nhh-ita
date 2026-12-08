@@ -14,6 +14,8 @@ import MoitManagementModal from '@/components/modals/MoitManagementModal';
 import { getDocuments, getMoits, deleteMoit, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getCurrentFiscalYear } from '@/lib/fiscal-year';
 import {
+  compareByLeadingNumber,
+  extractLeadingCode,
   getMoitCountForYear,
   getMoitCriterion,
   getMoitDescription,
@@ -399,213 +401,217 @@ export default function Home() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {selectedCriterion.round6SubItems.length > 0 && (
-                      <div
-                        className={`rounded-2xl p-3.5 sm:p-4 space-y-2.5 transition-opacity ${
-                          selectedRoundTab === '12 เดือน' ? 'opacity-65' : ''
-                        }`}
-                        style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-                      >
-                        <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-xs font-bold font-prompt text-sky-600 dark:text-sky-400">
-                            รายการไฟล์ประเมิน รอบ 6 เดือน
-                          </span>
-                          {selectedCriterion.round6Period && (
-                            <span className="text-[11px] font-medium font-prompt" style={{ color: 'var(--text-muted)' }}>
-                              {selectedCriterion.round6Period}
-                            </span>
-                          )}
-                        </div>
-                        <ul className="space-y-2">
-                          {selectedCriterion.round6SubItems.map((sub: MoitSubItem) => {
-                            const roundDocs = items.filter(
-                              (item) =>
-                                String(item.fiscalYear) === String(selectedYear) &&
-                                item.moit === selectedMoit &&
-                                (item.quarter === '6 เดือน' || item.quarter === '6M' || item.quarter === 'รอบ 6 เดือน') &&
-                                matchDocumentToSubItem(item.title, sub)
-                            );
-                            const hasFile = roundDocs.length > 0;
-                            return (
-                              <li
-                                key={sub.code}
-                                className="rounded-xl p-2.5 space-y-1.5"
-                                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-start gap-2 text-xs font-prompt leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                                    {hasFile ? (
-                                      <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-500" />
-                                    ) : (
-                                      <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-500" />
-                                    )}
-                                    <span>
-                                      <strong className="font-bold" style={{ color: 'var(--text)' }}>{sub.code}</strong>{' '}
-                                      {sub.label}
-                                    </span>
-                                  </div>
-                                  <span
-                                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold font-prompt ${
-                                      hasFile
-                                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-                                    }`}
-                                  >
-                                    {hasFile ? `มีไฟล์แล้ว (${roundDocs.length})` : 'ยังไม่มีไฟล์'}
-                                  </span>
-                                </div>
-                                {hasFile ? (
-                                  <div className="flex flex-wrap gap-1.5 pl-5">
-                                    {roundDocs.map((doc) => {
-                                      const safeUrl = sanitizeExternalUrl(doc.url);
-                                      return safeUrl ? (
-                                        <a
-                                          key={doc.id}
-                                          href={safeUrl}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-[11px] font-medium font-prompt px-2 py-0.5 rounded-lg hover:underline"
-                                          style={{ background: 'var(--brand-light)', color: 'var(--brand)' }}
-                                        >
-                                          <ExternalLink size={11} />
-                                          <span className="truncate max-w-[200px]">{doc.fileName || doc.title}</span>
-                                        </a>
-                                      ) : null;
-                                    })}
-                                  </div>
-                                ) : isStaff ? (
-                                  <div className="pl-5">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingDoc(null);
-                                        setUploadPreset({
-                                          moit: selectedMoit || 'MOIT 1',
-                                          quarter: '6 เดือน',
-                                          title: `${sub.code} ${sub.label}`,
-                                        });
-                                        setShowDocumentModal(true);
-                                      }}
-                                      className="inline-flex items-center gap-1 text-[11px] font-bold font-prompt px-2.5 py-1 rounded-lg transition-opacity hover:opacity-85 cursor-pointer"
-                                      style={{ background: 'var(--brand-light)', color: 'var(--brand)', border: '1px solid var(--brand-border)' }}
-                                    >
-                                      <Upload size={11} />
-                                      <span>อัปโหลด {sub.code}</span>
-                                    </button>
-                                  </div>
-                                ) : null}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    )}
+                    {([
+                      {
+                        roundKey: '6 เดือน' as const,
+                        heading: 'รายการไฟล์ประเมิน รอบ 6 เดือน',
+                        period: selectedCriterion.round6Period,
+                        subItems: selectedCriterion.round6SubItems,
+                        headingColor: 'text-sky-600 dark:text-sky-400',
+                        dimmed: selectedRoundTab === '12 เดือน',
+                        emptyMessage: null as string | null,
+                      },
+                      {
+                        roundKey: '12 เดือน' as const,
+                        heading: 'รายการไฟล์ประเมิน รอบ 12 เดือน',
+                        period: selectedCriterion.round12Period,
+                        subItems: selectedCriterion.round12SubItems,
+                        headingColor: 'text-emerald-600 dark:text-emerald-400',
+                        dimmed: selectedRoundTab === '6 เดือน',
+                        emptyMessage: 'ไม่ต้องประเมินในรอบ 12 เดือน (ประเมินเฉพาะรอบ 6 เดือน)',
+                      },
+                    ]).map((roundCfg) => {
+                      const roundDocsAll = items.filter((item) => {
+                        if (String(item.fiscalYear) !== String(selectedYear) || item.moit !== selectedMoit) {
+                          return false;
+                        }
+                        if (roundCfg.roundKey === '6 เดือน') {
+                          return item.quarter === '6 เดือน' || item.quarter === '6M' || item.quarter === 'รอบ 6 เดือน';
+                        }
+                        return item.quarter === '12 เดือน' || item.quarter === '12M' || item.quarter === 'รอบ 12 เดือน';
+                      });
 
-                    <div
-                      className={`rounded-2xl p-3.5 sm:p-4 space-y-2.5 transition-opacity ${
-                        selectedRoundTab === '6 เดือน' ? 'opacity-65' : ''
-                      }`}
-                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-                    >
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="text-xs font-bold font-prompt text-emerald-600 dark:text-emerald-400">
-                          รายการไฟล์ประเมิน รอบ 12 เดือน
-                        </span>
-                        {selectedCriterion.round12Period && (
-                          <span className="text-[11px] font-medium font-prompt" style={{ color: 'var(--text-muted)' }}>
-                            {selectedCriterion.round12Period}
-                          </span>
-                        )}
-                      </div>
-                      {selectedCriterion.round12SubItems.length > 0 ? (
-                        <ul className="space-y-2">
-                          {selectedCriterion.round12SubItems.map((sub: MoitSubItem) => {
-                            const roundDocs = items.filter(
-                              (item) =>
-                                String(item.fiscalYear) === String(selectedYear) &&
-                                item.moit === selectedMoit &&
-                                (item.quarter === '12 เดือน' || item.quarter === '12M' || item.quarter === 'รอบ 12 เดือน') &&
-                                matchDocumentToSubItem(item.title, sub)
-                            );
-                            const hasFile = roundDocs.length > 0;
-                            return (
-                              <li
-                                key={sub.code}
-                                className="rounded-xl p-2.5 space-y-1.5"
-                                style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-start gap-2 text-xs font-prompt leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                                    {hasFile ? (
-                                      <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-500" />
-                                    ) : (
-                                      <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-500" />
-                                    )}
-                                    <span>
-                                      <strong className="font-bold" style={{ color: 'var(--text)' }}>{sub.code}</strong>{' '}
-                                      {sub.label}
-                                    </span>
+                      if (roundCfg.subItems.length === 0 && roundDocsAll.length === 0) {
+                        if (!roundCfg.emptyMessage) return null;
+                        return (
+                          <div
+                            key={roundCfg.roundKey}
+                            className={`rounded-2xl p-3.5 sm:p-4 space-y-2.5 transition-opacity ${roundCfg.dimmed ? 'opacity-65' : ''}`}
+                            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                          >
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className={`text-xs font-bold font-prompt ${roundCfg.headingColor}`}>
+                                {roundCfg.heading}
+                              </span>
+                            </div>
+                            <p className="text-xs font-prompt" style={{ color: 'var(--text-muted)' }}>
+                              {roundCfg.emptyMessage}
+                            </p>
+                          </div>
+                        );
+                      }
+
+                      const matchedDocIds = new Set<number>();
+                      const predefinedRows = roundCfg.subItems.map((sub: MoitSubItem) => {
+                        const docs = roundDocsAll
+                          .filter((doc) => matchDocumentToSubItem(doc.title, sub))
+                          .sort((a, b) => compareByLeadingNumber(a.title, b.title));
+                        docs.forEach((d) => matchedDocIds.add(d.id));
+                        return {
+                          key: `pre-${sub.code}`,
+                          code: sub.code,
+                          label: sub.label,
+                          sortKey: `${sub.code} ${sub.label}`,
+                          docs,
+                          isCustom: false,
+                        };
+                      });
+
+                      const customRows = roundDocsAll
+                        .filter((doc) => !matchedDocIds.has(doc.id))
+                        .map((doc) => {
+                          const leading = extractLeadingCode(doc.title);
+                          const displayLabel = leading
+                            ? doc.title.slice(leading.length).trim() || doc.title
+                            : doc.title;
+                          return {
+                            key: `custom-${doc.id}`,
+                            code: leading || 'เพิ่มเติม',
+                            label: displayLabel,
+                            sortKey: doc.title,
+                            docs: [doc],
+                            isCustom: true,
+                          };
+                        });
+
+                      const combinedRows = [...predefinedRows, ...customRows].sort((a, b) =>
+                        compareByLeadingNumber(a.sortKey, b.sortKey)
+                      );
+
+                      return (
+                        <div
+                          key={roundCfg.roundKey}
+                          className={`rounded-2xl p-3.5 sm:p-4 space-y-2.5 transition-opacity ${roundCfg.dimmed ? 'opacity-65' : ''}`}
+                          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className={`text-xs font-bold font-prompt ${roundCfg.headingColor}`}>
+                              {roundCfg.heading}
+                            </span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {roundCfg.period && (
+                                <span className="text-[11px] font-medium font-prompt" style={{ color: 'var(--text-muted)' }}>
+                                  {roundCfg.period}
+                                </span>
+                              )}
+                              {isStaff && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingDoc(null);
+                                    setUploadPreset({
+                                      moit: selectedMoit || 'MOIT 1',
+                                      quarter: roundCfg.roundKey,
+                                      title: '',
+                                    });
+                                    setShowDocumentModal(true);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold font-prompt px-2 py-0.5 rounded-lg transition-opacity hover:opacity-85 cursor-pointer"
+                                  style={{ background: 'var(--bg-surface)', color: 'var(--brand)', border: '1px solid var(--brand-border)' }}
+                                >
+                                  <Upload size={11} />
+                                  <span>เพิ่มเอกสารเอง</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <ul className="space-y-2">
+                            {combinedRows.map((row) => {
+                              const hasFile = row.docs.length > 0;
+                              return (
+                                <li
+                                  key={row.key}
+                                  className="rounded-xl p-2.5 space-y-1.5"
+                                  style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex items-start gap-2 text-xs font-prompt leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                                      {hasFile ? (
+                                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-500" />
+                                      ) : (
+                                        <AlertCircle size={14} className="shrink-0 mt-0.5 text-amber-500" />
+                                      )}
+                                      <span>
+                                        <strong className="font-bold" style={{ color: 'var(--text)' }}>{row.code}</strong>{' '}
+                                        {row.label}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      {row.isCustom && (
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-prompt bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                                          เพิ่มเติม
+                                        </span>
+                                      )}
+                                      <span
+                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-prompt ${
+                                          hasFile
+                                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                                            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
+                                        }`}
+                                      >
+                                        {hasFile ? `มีไฟล์แล้ว (${row.docs.length})` : 'ยังไม่มีไฟล์'}
+                                      </span>
+                                    </div>
                                   </div>
-                                  <span
-                                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold font-prompt ${
-                                      hasFile
-                                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                        : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-                                    }`}
-                                  >
-                                    {hasFile ? `มีไฟล์แล้ว (${roundDocs.length})` : 'ยังไม่มีไฟล์'}
-                                  </span>
-                                </div>
-                                {hasFile ? (
-                                  <div className="flex flex-wrap gap-1.5 pl-5">
-                                    {roundDocs.map((doc) => {
-                                      const safeUrl = sanitizeExternalUrl(doc.url);
-                                      return safeUrl ? (
-                                        <a
-                                          key={doc.id}
-                                          href={safeUrl}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-[11px] font-medium font-prompt px-2 py-0.5 rounded-lg hover:underline"
-                                          style={{ background: 'var(--brand-light)', color: 'var(--brand)' }}
-                                        >
-                                          <ExternalLink size={11} />
-                                          <span className="truncate max-w-[200px]">{doc.fileName || doc.title}</span>
-                                        </a>
-                                      ) : null;
-                                    })}
-                                  </div>
-                                ) : isStaff ? (
-                                  <div className="pl-5">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingDoc(null);
-                                        setUploadPreset({
-                                          moit: selectedMoit || 'MOIT 1',
-                                          quarter: '12 เดือน',
-                                          title: `${sub.code} ${sub.label}`,
-                                        });
-                                        setShowDocumentModal(true);
-                                      }}
-                                      className="inline-flex items-center gap-1 text-[11px] font-bold font-prompt px-2.5 py-1 rounded-lg transition-opacity hover:opacity-85 cursor-pointer"
-                                      style={{ background: 'var(--brand-light)', color: 'var(--brand)', border: '1px solid var(--brand-border)' }}
-                                    >
-                                      <Upload size={11} />
-                                      <span>อัปโหลด {sub.code}</span>
-                                    </button>
-                                  </div>
-                                ) : null}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <p className="text-xs font-prompt" style={{ color: 'var(--text-muted)' }}>
-                          ไม่ต้องประเมินในรอบ 12 เดือน (ประเมินเฉพาะรอบ 6 เดือน)
-                        </p>
-                      )}
-                    </div>
+
+                                  {hasFile ? (
+                                    <div className="flex flex-wrap gap-1.5 pl-5">
+                                      {row.docs.map((doc) => {
+                                        const safeUrl = sanitizeExternalUrl(doc.url);
+                                        return safeUrl ? (
+                                          <a
+                                            key={doc.id}
+                                            href={safeUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-[11px] font-medium font-prompt px-2 py-0.5 rounded-lg hover:underline"
+                                            style={{ background: 'var(--brand-light)', color: 'var(--brand)' }}
+                                          >
+                                            <ExternalLink size={11} />
+                                            <span className="truncate max-w-[220px]">{doc.fileName || doc.title}</span>
+                                          </a>
+                                        ) : null;
+                                      })}
+                                    </div>
+                                  ) : isStaff ? (
+                                    <div className="pl-5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingDoc(null);
+                                          setUploadPreset({
+                                            moit: selectedMoit || 'MOIT 1',
+                                            quarter: roundCfg.roundKey,
+                                            title: `${row.code} ${row.label}`,
+                                          });
+                                          setShowDocumentModal(true);
+                                        }}
+                                        className="inline-flex items-center gap-1 text-[11px] font-bold font-prompt px-2.5 py-1 rounded-lg transition-opacity hover:opacity-85 cursor-pointer"
+                                        style={{ background: 'var(--brand-light)', color: 'var(--brand)', border: '1px solid var(--brand-border)' }}
+                                      >
+                                        <Upload size={11} />
+                                        <span>อัปโหลด {row.code}</span>
+                                      </button>
+                                    </div>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {selectedCriterion.note && (
