@@ -378,7 +378,7 @@ export default function MoitGrid({
 
               <div>
                 <h3
-                  className="font-bold text-sm sm:text-base font-prompt line-clamp-2 leading-snug group-hover:text-[var(--brand)] transition-colors"
+                  className="font-bold text-sm sm:text-base font-prompt leading-snug group-hover:text-[var(--brand)] transition-colors"
                   style={{ color: 'var(--text)' }}
                 >
                   {getMoitDescription(moit.id, selectedYear) || moit.name}

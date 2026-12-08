@@ -373,7 +373,7 @@ export default function Home() {
                       {selectedMoit}
                     </h2>
                     {getMoitDescription(selectedMoit, selectedYear) && (
-                      <span className="text-xs md:text-sm font-normal opacity-75 border-l pl-3 dark:border-white/20 line-clamp-1" style={{ color: 'var(--text-secondary)' }}>
+                      <span className="text-xs md:text-sm font-normal opacity-75 border-l pl-3 dark:border-white/20 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                         {getMoitDescription(selectedMoit, selectedYear)}
                       </span>
                     )}
