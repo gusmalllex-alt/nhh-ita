@@ -14,7 +14,7 @@ interface HeroBannerProps {
 export default function HeroBanner({
   totalDocs = 0,
   activeMoits = 0,
-  totalMoits = 22,
+  totalMoits = 20,
   selectedYear,
   selectedRoundTab,
 }: HeroBannerProps) {

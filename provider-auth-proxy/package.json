@@ -1,0 +1,13 @@
+{
+  "name": "nhh-provider-auth-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thailand-hosted MOPH Provider ID OAuth token exchange proxy for Nong Han Hospital (11018)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

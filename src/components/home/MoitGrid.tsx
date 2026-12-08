@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { getMoitDescription } from '@/lib/moit-data';
+import { getMoitCountForYear, getMoitCriterion, getMoitDescription } from '@/lib/moit-data';
 import {
   FolderKanban,
   FileCheck2,
@@ -30,15 +30,33 @@ interface MoitGridProps {
   selectedYear?: string;
 }
 
-const DEFAULT_MOITS = Array.from({ length: 22 }, (_, i) => ({
-  id: `MOIT ${i + 1}`,
-  name: `MOIT ${i + 1}`,
-  createdAt: new Date().toISOString(),
-}));
+function getRoundBadgeMeta(moitId: string, fiscalYear?: string) {
+  const criterion = getMoitCriterion(moitId, fiscalYear);
+  if (!criterion) return null;
+  if (criterion.roundMode === 'round6') {
+    return {
+      shortLabel: 'รอบ 6 เดือนเท่านั้น',
+      fullLabel: criterion.roundLabel,
+      className: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20',
+    };
+  }
+  if (criterion.roundMode === 'both') {
+    return {
+      shortLabel: 'รอบ 6 และ 12 เดือน',
+      fullLabel: criterion.roundLabel,
+      className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
+    };
+  }
+  return {
+    shortLabel: 'รอบ 6 / 12 เดือน',
+    fullLabel: criterion.roundLabel,
+    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
+  };
+}
 
 export default function MoitGrid({
   onSelect,
-  moitList = DEFAULT_MOITS,
+  moitList,
   docCounts = {},
   canManage = false,
   canDelete = false,
@@ -48,7 +66,13 @@ export default function MoitGrid({
   viewMode = 'card',
   selectedYear,
 }: MoitGridProps) {
-  const filteredList = moitList.filter((moit) => {
+  const effectiveList = moitList ?? Array.from({ length: getMoitCountForYear(selectedYear) }, (_, i) => ({
+    id: `MOIT ${i + 1}`,
+    name: `MOIT ${i + 1}`,
+    createdAt: new Date().toISOString(),
+  }));
+
+  const filteredList = effectiveList.filter((moit) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
     const nameMatch = moit.name.toLowerCase().includes(q);
@@ -117,6 +141,7 @@ export default function MoitGrid({
               {filteredList.map((moit, idx) => {
                 const count = docCounts[moit.id] || 0;
                 const hasDocs = count > 0;
+                const roundBadge = getRoundBadgeMeta(moit.id, selectedYear);
 
                 return (
                   <tr
@@ -154,6 +179,11 @@ export default function MoitGrid({
                       >
                         {getMoitDescription(moit.id, selectedYear) || moit.name}
                       </p>
+                      {roundBadge && (
+                        <span className={`inline-flex items-center mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold font-prompt ${roundBadge.className}`}>
+                          {roundBadge.shortLabel}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-center align-middle">
                       <span
@@ -353,6 +383,15 @@ export default function MoitGrid({
                 >
                   {getMoitDescription(moit.id, selectedYear) || moit.name}
                 </h3>
+                {(() => {
+                  const roundBadge = getRoundBadgeMeta(moit.id, selectedYear);
+                  if (!roundBadge) return null;
+                  return (
+                    <span className={`inline-flex items-center mt-2 px-2 py-0.5 rounded-full text-[10px] font-bold font-prompt ${roundBadge.className}`}>
+                      {roundBadge.shortLabel}
+                    </span>
+                  );
+                })()}
               </div>
             </div>
 

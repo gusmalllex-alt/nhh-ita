@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Code, LayoutGrid, Table2 } from 'lucide-react';
+import { Code, LayoutGrid, Table2, CheckCircle2, Calendar } from 'lucide-react';
 import HeroBanner from '@/components/home/HeroBanner';
 import FilterSection from '@/components/home/FilterSection';
 import MoitGrid from '@/components/home/MoitGrid';
@@ -13,7 +13,7 @@ import UserProfileModal from '@/components/modals/UserProfileModal';
 import MoitManagementModal from '@/components/modals/MoitManagementModal';
 import { getDocuments, getMoits, deleteMoit, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getCurrentFiscalYear } from '@/lib/fiscal-year';
-import { getMoitDescription } from '@/lib/moit-data';
+import { getMoitCountForYear, getMoitCriterion, getMoitDescription, isMoitActiveForYear } from '@/lib/moit-data';
 import { useAuth } from '@/components/providers/AuthProvider';
 
 // Use the Document type from Google Apps Script
@@ -117,7 +117,17 @@ export default function Home() {
     return Object.values(moitCounts).filter(c => c > 0).length;
   }, [moitCounts]);
 
-  const totalMoitsCount = moitList.length > 0 ? moitList.length : 22;
+  const activeMoitList = useMemo(
+    () => moitList.filter((m) => isMoitActiveForYear(m.id, selectedYear)),
+    [moitList, selectedYear]
+  );
+
+  const totalMoitsCount = activeMoitList.length > 0 ? activeMoitList.length : getMoitCountForYear(selectedYear);
+
+  const selectedCriterion = useMemo(
+    () => (selectedMoit ? getMoitCriterion(selectedMoit, selectedYear) : undefined),
+    [selectedMoit, selectedYear]
+  );
 
   // --- Logic การกรองรายการเอกสาร ---
   const filteredItems = useMemo(() => {
@@ -253,7 +263,7 @@ export default function Home() {
               </p>
             </div>
           ) : !selectedMoit ? (
-            /* แสดง Grid ของ MOIT 1-22 */
+            /* แสดง Grid ของ MOIT 1-20 */
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div
@@ -304,7 +314,7 @@ export default function Home() {
                 </div>
               </div>
               <MoitGrid
-                moitList={moitList.length > 0 ? moitList : undefined}
+                moitList={activeMoitList.length > 0 ? activeMoitList : undefined}
                 onSelect={setSelectedMoit}
                 docCounts={moitCounts}
                 canManage={isSuperAdmin}
@@ -354,6 +364,100 @@ export default function Home() {
                   ← กลับไปหน้ารวม MOIT
                 </button>
               </div>
+
+              {selectedCriterion && (
+                <div
+                  className="rounded-2xl sm:rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xs"
+                  style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Calendar size={16} style={{ color: 'var(--brand)' }} />
+                      <h3 className="text-sm sm:text-base font-bold font-prompt" style={{ color: 'var(--text)' }}>
+                        เกณฑ์การประเมิน MOPH ITA 2027 — {selectedCriterion.id}
+                      </h3>
+                    </div>
+                    <span
+                      className="px-3 py-1 rounded-full text-xs font-bold font-prompt"
+                      style={{
+                        background: 'var(--brand-light)',
+                        color: 'var(--brand)',
+                        border: '1px solid var(--brand-border)',
+                      }}
+                    >
+                      {selectedCriterion.roundLabel}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {selectedCriterion.round6Topics.length > 0 && (
+                      <div
+                        className={`rounded-2xl p-3.5 sm:p-4 space-y-2 transition-opacity ${
+                          selectedRoundTab === '12 เดือน' ? 'opacity-65' : ''
+                        }`}
+                        style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-xs font-bold font-prompt text-sky-600 dark:text-sky-400">
+                            หัวข้อประเมิน รอบ 6 เดือน
+                          </span>
+                          {selectedCriterion.round6Period && (
+                            <span className="text-[11px] font-medium font-prompt" style={{ color: 'var(--text-muted)' }}>
+                              {selectedCriterion.round6Period}
+                            </span>
+                          )}
+                        </div>
+                        <ul className="space-y-1.5">
+                          {selectedCriterion.round6Topics.map((topic, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-xs sm:text-[13px] font-prompt leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-sky-500" />
+                              <span>{topic}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div
+                      className={`rounded-2xl p-3.5 sm:p-4 space-y-2 transition-opacity ${
+                        selectedRoundTab === '6 เดือน' ? 'opacity-65' : ''
+                      }`}
+                      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-bold font-prompt text-emerald-600 dark:text-emerald-400">
+                          หัวข้อประเมิน รอบ 12 เดือน
+                        </span>
+                        {selectedCriterion.round12Period && (
+                          <span className="text-[11px] font-medium font-prompt" style={{ color: 'var(--text-muted)' }}>
+                            {selectedCriterion.round12Period}
+                          </span>
+                        )}
+                      </div>
+                      {selectedCriterion.round12Topics.length > 0 ? (
+                        <ul className="space-y-1.5">
+                          {selectedCriterion.round12Topics.map((topic, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-xs sm:text-[13px] font-prompt leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-500" />
+                              <span>{topic}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-xs font-prompt" style={{ color: 'var(--text-muted)' }}>
+                          ไม่ต้องประเมินในรอบ 12 เดือน (ประเมินเฉพาะรอบ 6 เดือน)
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {selectedCriterion.note && (
+                    <p className="text-xs font-prompt px-3 py-2 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                      {selectedCriterion.note}
+                    </p>
+                  )}
+                </div>
+              )}
 
               <DocumentList
                 documents={filteredItems}

@@ -2,6 +2,7 @@
 // This service connects to your Google Apps Script for document and user management
 
 const SCRIPT_URL = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxssW5jpXhAOWFjaiua5JEFqAcHXIOby-rTc8dCOIzz_s2emxq7xyrOozFw6c6O5gwqdQ/exec';
+const PROVIDER_PROXY_URL = process.env.NEXT_PUBLIC_PROVIDER_PROXY_URL || '';
 
 export interface Document {
   id: number;
@@ -224,6 +225,37 @@ export async function loginWithProviderId(
   redirectUri: string,
   env: 'prd' | 'uat' = 'prd'
 ): Promise<{ success: boolean; user?: User; message?: string }> {
+  if (PROVIDER_PROXY_URL) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort('Timeout'), 30000);
+    try {
+      const response = await fetch(PROVIDER_PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, redirect_uri: redirectUri, env }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      const result = await response.json();
+      if (result && result.status === 'success' && result.user) {
+        return { success: true, user: result.user as User };
+      }
+      return {
+        success: false,
+        message: (result && result.message) || 'เข้าสู่ระบบด้วย Provider ID ไม่สำเร็จ',
+      };
+    } catch (error) {
+      clearTimeout(timeoutId);
+      const isAbort = error instanceof Error && error.name === 'AbortError';
+      return {
+        success: false,
+        message: isAbort
+          ? 'การเชื่อมต่อ Auth Proxy ใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง'
+          : 'ไม่สามารถเชื่อมต่อกับ Auth Proxy ในประเทศไทยได้',
+      };
+    }
+  }
+
   const result = await callScriptWithCORS(
     'providerIdLogin',
     {

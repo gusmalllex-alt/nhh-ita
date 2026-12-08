@@ -36,6 +36,7 @@ jobs:
           # ตั้งค่า Supabase Keys ใน GitHub Secrets (Settings → Secrets → Actions)
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_PROVIDER_PROXY_URL: ${{ vars.NEXT_PUBLIC_PROVIDER_PROXY_URL }}
           NODE_ENV: production
 
       - name: Upload artifact

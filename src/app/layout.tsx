@@ -17,6 +17,23 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const proxyUrl = process.env.NEXT_PUBLIC_PROVIDER_PROXY_URL || '';
+  let proxyOrigin = '';
+  try {
+    if (proxyUrl) proxyOrigin = new URL(proxyUrl).origin;
+  } catch {
+    proxyOrigin = '';
+  }
+
+  const connectSrc = [
+    "'self'",
+    'https://script.google.com',
+    'https://script.googleusercontent.com',
+    proxyOrigin,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <html lang="th" suppressHydrationWarning>
       <head>
@@ -24,7 +41,7 @@ export default function RootLayout({
         <meta httpEquiv="X-Content-Type-Options" content="nosniff" />
         <meta
           httpEquiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self';"
+          content={`default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'self';`}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

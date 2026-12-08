@@ -4,6 +4,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { X, Upload, FileText, Trash2, CheckCircle, AlertCircle, FolderOpen, CloudUpload, Pencil } from 'lucide-react';
 import { uploadDocument, editDocument, type UploadData, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getFiscalYearOptions, getCurrentFiscalYear } from '@/lib/fiscal-year';
+import { getMoitCountForYear, getMoitCriterion } from '@/lib/moit-data';
 import { validateUploadFile, sanitizeTextInput } from '@/lib/security';
 
 interface DocumentModalProps {
@@ -19,7 +20,6 @@ interface FilePreview {
   file: File;
 }
 
-const MOIT_OPTIONS = Array.from({ length: 22 }, (_, i) => `MOIT ${i + 1}`);
 const YEAR_OPTIONS = getFiscalYearOptions(2);
 const QUARTER_OPTIONS = [
   { value: '6 เดือน', label: '6 เดือน' },
@@ -350,7 +350,7 @@ export default function DocumentModal({
                         type="text"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="เช่น รายงานผลการดำเนินงาน MOIT 1 ปีงบประมาณ 2569"
+                        placeholder="เช่น รายงานผลการดำเนินงาน MOIT 1 ปีงบประมาณ 2570"
                         className={inputClass}
                         style={inputStyle}
                       />
@@ -385,7 +385,7 @@ export default function DocumentModal({
                             className={`${selectClass} pl-7`}
                             style={selectStyle}
                           >
-                            {MOIT_OPTIONS.map((m) => (
+                            {Array.from({ length: getMoitCountForYear(year) }, (_, i) => `MOIT ${i + 1}`).map((m) => (
                               <option key={m} value={m} style={{ background: 'var(--bg-surface)', color: 'var(--text)' }}>{m}</option>
                             ))}
                           </select>
@@ -425,6 +425,54 @@ export default function DocumentModal({
                         </select>
                       </div>
                     </div>
+
+                    {/* MOPH ITA 2027 Criteria Hint & Topic Quick-Pick */}
+                    {(() => {
+                      const criterion = getMoitCriterion(moit, year);
+                      if (!criterion) return null;
+                      const isRound12OnlyMismatch = quarter === '12 เดือน' && criterion.roundMode === 'round6';
+                      const topics = quarter === '12 เดือน' ? criterion.round12Topics : criterion.round6Topics;
+                      return (
+                        <div
+                          className="rounded-xl p-3 space-y-2 text-xs font-prompt"
+                          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+                        >
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="font-bold" style={{ color: 'var(--text)' }}>
+                              {criterion.id}: {criterion.roundLabel}
+                            </span>
+                          </div>
+                          {isRound12OnlyMismatch ? (
+                            <p className="text-amber-600 dark:text-amber-400 font-medium">
+                              หมายเหตุ: ตัวชี้วัดนี้ประเมินเฉพาะรอบ 6 เดือนเท่านั้น (ไม่มีการประเมินในรอบ 12 เดือน)
+                            </p>
+                          ) : topics.length > 0 ? (
+                            <div className="space-y-1.5">
+                              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                                หัวข้อประเมิน ({quarter}) — คลิกเพื่อใช้เป็นชื่อเอกสาร:
+                              </p>
+                              <div className="flex flex-col gap-1">
+                                {topics.map((topic, idx) => (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={() => setTitle(topic)}
+                                    className="text-left px-2.5 py-1.5 rounded-lg text-[11px] leading-snug transition-colors hover:opacity-90 cursor-pointer"
+                                    style={{
+                                      background: 'var(--bg-surface)',
+                                      color: 'var(--text-secondary)',
+                                      border: '1px solid var(--border)',
+                                    }}
+                                  >
+                                    {topic}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Progress Bar */}

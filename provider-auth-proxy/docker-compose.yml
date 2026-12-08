@@ -1,0 +1,11 @@
+services:
+  nhh-provider-auth-proxy:
+    build: .
+    container_name: nhh-provider-auth-proxy
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    security_opt:
+      - no-new-privileges:true
