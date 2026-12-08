@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Code, LayoutGrid, Table2, CheckCircle2, Calendar, Upload, ExternalLink, AlertCircle } from 'lucide-react';
+import { Code, LayoutGrid, Table2, CheckCircle2, Calendar, Upload, ExternalLink, AlertCircle, Pencil, Trash2 } from 'lucide-react';
 import HeroBanner from '@/components/home/HeroBanner';
 import FilterSection from '@/components/home/FilterSection';
 import MoitGrid from '@/components/home/MoitGrid';
@@ -11,7 +11,7 @@ import DocumentModal from '@/components/modals/DocumentModal';
 import UserManagementModal from '@/components/modals/UserManagementModal';
 import UserProfileModal from '@/components/modals/UserProfileModal';
 import MoitManagementModal from '@/components/modals/MoitManagementModal';
-import { getDocuments, getMoits, deleteMoit, type Document as GASDocument } from '@/lib/google-apps-script';
+import { getDocuments, getMoits, deleteMoit, deleteDocument, type Document as GASDocument } from '@/lib/google-apps-script';
 import { getCurrentFiscalYear } from '@/lib/fiscal-year';
 import {
   compareByLeadingNumber,
@@ -58,6 +58,25 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [moitViewMode, setMoitViewMode] = useState<'card' | 'table'>('card');
   const [uploadPreset, setUploadPreset] = useState<{ moit?: string; quarter?: string; title?: string } | null>(null);
+  const [deletingDocId, setDeletingDocId] = useState<number | null>(null);
+
+  const handleDeleteChecklistDoc = async (doc: Document) => {
+    if (!confirm(`ยืนยันการลบเอกสาร "${doc.title || doc.fileName}"?`)) return;
+    setDeletingDocId(doc.id);
+    try {
+      const result = await deleteDocument(doc.id);
+      if (result.status === 'success') {
+        await fetchData(true);
+      } else {
+        alert('ไม่สามารถลบเอกสารได้: ' + (result.message || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Delete document error:', error);
+      alert('เกิดข้อผิดพลาดในการลบเอกสาร');
+    } finally {
+      setDeletingDocId(null);
+    }
+  };
 
   useEffect(() => {
     const saved = localStorage.getItem('ita_moit_view_mode');
@@ -566,22 +585,59 @@ export default function Home() {
                                   </div>
 
                                   {hasFile ? (
-                                    <div className="flex flex-wrap gap-1.5 pl-5">
+                                    <div className="flex flex-col gap-1.5 pl-5">
                                       {row.docs.map((doc) => {
                                         const safeUrl = sanitizeExternalUrl(doc.url);
-                                        return safeUrl ? (
-                                          <a
+                                        return (
+                                          <div
                                             key={doc.id}
-                                            href={safeUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 text-[11px] font-medium font-prompt px-2 py-0.5 rounded-lg hover:underline"
-                                            style={{ background: 'var(--brand-light)', color: 'var(--brand)' }}
+                                            className="flex items-center justify-between gap-2 rounded-lg px-2 py-1"
+                                            style={{ background: 'var(--brand-light)', border: '1px solid var(--brand-border)' }}
                                           >
-                                            <ExternalLink size={11} />
-                                            <span className="truncate max-w-[220px]">{doc.fileName || doc.title}</span>
-                                          </a>
-                                        ) : null;
+                                            {safeUrl ? (
+                                              <a
+                                                href={safeUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 text-[11px] font-medium font-prompt hover:underline min-w-0"
+                                                style={{ color: 'var(--brand)' }}
+                                              >
+                                                <ExternalLink size={11} className="shrink-0" />
+                                                <span className="truncate">{doc.fileName || doc.title}</span>
+                                              </a>
+                                            ) : (
+                                              <span className="text-[11px] font-medium font-prompt truncate" style={{ color: 'var(--text-secondary)' }}>
+                                                {doc.fileName || doc.title}
+                                              </span>
+                                            )}
+
+                                            {isStaff && (
+                                              <div className="flex items-center gap-1 shrink-0">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setUploadPreset(null);
+                                                    setEditingDoc(doc);
+                                                    setShowDocumentModal(true);
+                                                  }}
+                                                  title="แก้ไขเอกสาร"
+                                                  className="p-1 rounded-md text-amber-600 dark:text-amber-400 hover:bg-amber-500/15 transition-colors cursor-pointer"
+                                                >
+                                                  <Pencil size={12} />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDeleteChecklistDoc(doc)}
+                                                  disabled={deletingDocId === doc.id}
+                                                  title="ลบเอกสาร"
+                                                  className="p-1 rounded-md text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer disabled:opacity-50"
+                                                >
+                                                  <Trash2 size={12} />
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
                                       })}
                                     </div>
                                   ) : isStaff ? (
